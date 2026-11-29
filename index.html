@@ -330,7 +330,7 @@ Il comportamento di questi portatori di carica è influenzato da fattori come st
 <p>Gli elementi base sono semiconduttori: germanio e silicio, come già detto. A differenza dei conduttori, come sappiamo, qui sono presenti pochi elettroni in movimento libero. Dove l’elettrone si sposta lascia una lacuna nell’atomo, cioè di carica positiva, pari a quella dell’elettrone, ovviamente con segno opposto. Elettroni e lacune sono in numero pari nel semiconduttore puro. Se lo droghiamo con un elemento che crea eccesso di elettroni (cariche negative) o protoni (positive) otteniamo semiconduttori drogati rispettivamente di tipo N e di tipo P.</p>
 <p>Un transistor si ottiene con doppia giunzione. E’ un componente elettronico con 3 piedini, rappresentanti base (B), emettitore (E) e collettore (C), riscontrabili anche nella foto sotto riportata. Il terminale di base è detto “collegamento fra le teste” e si dividono in NPN e PNP.</p>
 <div class="container">
-<img src="transistor.png" width="300" height="150" alt="Un transistor" />
+<img src="transistor.png" width="300" height="200" alt="Un transistor" />
 </div>
 <p>Cominciando dal transistor NPN (a sinistra) osserviamo che la corrente, proveniente dal polo positivo, entra nel collettore, una seconda corrente definita “di comando” entra nella base. Dall’emettitore esce quindi una corrente ie = ic + ib, che torna al polo negativo dell’alimentazione.
 Nel caso del transistor PNP è necessario montarlo rovesciato, e dunque la corrente proveniente dal polo positivo entrerà nell’emettitore. Parte di questa uscirà poi dalla base, costituendo la corrente di comando ib. Mentre nel transistor npn la corrente è entrante, nel transistor pnp osserviamo dunque che la corrente di base è uscente.
@@ -371,7 +371,11 @@ Nel caso del transistor PNP è necessario montarlo rovesciato, e dunque la corre
 
 <h2>Circuiti stampati</h2>
 						<p>Immagina di aprire lo smartphone, la lavatrice o la centralina di un'auto: all'interno troverai una piastra verde (o di altri colori) costellata di piste di rame luccicanti e componenti saldati. Quella piastra è il PCB (Printed Circuit Board). Il PCB non è solo un supporto meccanico per tenere insieme i componenti elettronici: è il vero e proprio sistema nervoso del dispositivo. Il suo compito è fissare meccanicamente i componenti nella posizione corretta e collegare elettricamente i componenti tra loro tramite piste conduttive in rame, eliminando la necessità di un intricato insieme di cavi volanti.</p>
-<p>Un circuito stampato è dunque un supporto isolante (solitamente fibra di vetro con resina epossidica, ossia che passa da stato liquido a solido diventando impermeabile, resistente e lucido) con piste di rame incise che collegano componenti elettronici.</p>
+<div>
+<iframe class="iframe-responsivo" src="scheda_pcb_3d_didattica.html" title="Prototipo di pcb" loading="lazy"></iframe>
+
+						</div>	
+						<p>Un circuito stampato è dunque un supporto isolante (solitamente fibra di vetro con resina epossidica, ossia che passa da stato liquido a solido diventando impermeabile, resistente e lucido) con piste di rame incise che collegano componenti elettronici.</p>
       <p>Una volta progettato in CAD, viene creato un substrato rivestendo una lastra di rame in entrambi i lati, applicando poi un photoresist, ossia un polimero che cambia le proprie proprietà strutturali a contatto con i raggi UV. Viene rimosso il rame non protetto (etching) e creati i fori che ospiteranno i componenti.</p>      
         <p>I fori vengono metalizzati e poi applicato uno strato protettivo di vari colori detto solder mask.</p>
            <p>I circuiti stampati differiscono per numero di strati (layers):</p>
@@ -396,7 +400,7 @@ Nel caso del transistor PNP è necessario montarlo rovesciato, e dunque la corre
 
 <li>Usando condensatori di disaccoppiamento vicini ai pin di alimentazione dei chip e schermature metalliche intorno alle parti a radiofrequenza.</li>
 					<div>
-<iframe class="iframe-responsivo" src="scheda_pcb_3d_didattica.html" title="Prototipo di pcb" loading="lazy"></iframe>
+<iframe class="iframe-responsivo" src="labpcb3d.html" title="Laboratorio interattivo pcb" loading="lazy"></iframe>
 
 						</div>	
 						<p>Come porte logiche è importante ricordare: </p>

@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio Interattivo PCB 3D — Manutenzione e Assistenza Tecnica</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Tone.js per feedback audio multimetro continuità -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 460px;
+      background: radial-gradient(circle at 50% 45%, #1e293b 0%, #090d16 100%);
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .led-glow-green {
+      box-shadow: 0 0 10px #22c55e, 0 0 20px rgba(34, 197, 94, 0.5);
+    }
+    .led-glow-red {
+      box-shadow: 0 0 10px #ef4444, 0 0 20px rgba(239, 68, 68, 0.5);
+    }
+    .led-glow-amber {
+      box-shadow: 0 0 10px #f59e0b, 0 0 20px rgba(245, 158, 11, 0.5);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 select-none">
+
+  <!-- TOP HEADER BAR -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+          <rect x="9" y="9" width="6" height="6" />
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Laboratorio Interattivo PCB 3D — Scheda Madre & Diagnostica</h1>
+        <p class="text-xs text-slate-400">Indirizzo Manutenzione e Assistenza Tecnica (Elettrico-Elettronico) • Percorso 10 Lezioni</p>
+      </div>
+    </div>
+
+    <!-- Quick Navigation Tabs -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btn-toggle-lessons" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        Percorso 10 Lezioni & Verifica
+      </button>
+      <button id="btn-toggle-materials" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        Materiali, Wafer & Saldature
+      </button>
+      <button id="btn-reset-camera" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition" title="Ripristina vista 3D">
+        Centra 3D
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1920px] w-full mx-auto">
+
+    <!-- LEFT CONTROL PANEL: BANCO PROVA, MULTIMETRO, GUASTI, ESD & EMI -->
+    <aside class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-1">
+
+      <!-- 1. ALIMENTAZIONE E CARICO -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Alimentatore da Banco
+          </h2>
+          <span id="psu-status-badge" class="text-[11px] font-mono-tech px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">SPENTO (0V)</span>
+        </div>
+
+        <div class="flex items-center gap-2 mb-3">
+          <button id="btn-power-toggle" class="flex-1 py-2 px-3 rounded-lg font-bold text-xs uppercase tracking-wide transition flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white shadow">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 2v10m6.36-5.36a9 9 0 11-12.72 0"/></svg>
+            <span id="power-btn-label">Alimenta Scheda (ON)</span>
+          </button>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-400">Carico applicato ai rail DC:</span>
+            <span id="load-label" class="font-mono-tech font-semibold text-sky-400">Normale (45%)</span>
+          </div>
+          <input id="slider-load" type="range" min="0" max="100" value="45" class="w-full accent-sky-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono-tech">
+            <span>A Vuoto (0%)</span>
+            <span>Nominale</span>
+            <span>Sovraccarico (100%)</span>
+          </div>
+        </div>
+
+        <!-- Rail Live Summary -->
+        <div class="mt-3 pt-2.5 border-t border-slate-800 grid grid-cols-3 gap-1.5 text-center font-mono-tech text-[11px]">
+          <div class="bg-slate-950/80 rounded-lg p-1.5 border border-slate-800">
+            <div class="text-slate-500 text-[10px]">+12V IN</div>
+            <div id="rail-12v-val" class="text-slate-300 font-bold">0.00 V</div>
+          </div>
+          <div class="bg-slate-950/80 rounded-lg p-1.5 border border-slate-800">
+            <div class="text-slate-500 text-[10px]">+5V LOG</div>
+            <div id="rail-5v-val" class="text-slate-300 font-bold">0.00 V</div>
+          </div>
+          <div class="bg-slate-950/80 rounded-lg p-1.5 border border-slate-800">
+            <div class="text-slate-500 text-[10px]">+3.3V CORE</div>
+            <div id="rail-3v3-val" class="text-slate-300 font-bold">0.00 V</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. MULTIMETRO DIGITALE VIRTUALE (DMM) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 7h6m-6 4h6m-9 8h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            Multimetro Digitale (DMM)
+          </h2>
+          <span id="dmm-beep-indicator" class="hidden text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">BEEP • CORTO</span>
+        </div>
+
+        <!-- LCD Display -->
+        <div class="bg-[#1b2b22] border-2 border-slate-700 rounded-lg p-2.5 mb-2.5 shadow-inner">
+          <div class="flex justify-between text-[10px] font-mono-tech text-emerald-400/70 mb-0.5">
+            <span id="dmm-mode-text">SELETTORE: OFF</span>
+            <span id="dmm-probe-target">PUNTALE: NESSUNO</span>
+          </div>
+          <div id="dmm-display" class="font-mono-tech text-2xl font-bold text-emerald-300 tracking-wider text-right">
+            ----
+          </div>
+          <div id="dmm-subtext" class="text-[11px] text-emerald-200/80 mt-1 truncate">
+            Seleziona una modalità e clicca su un componente o Test Point 3D.
+          </div>
+        </div>
+
+        <!-- Mode Buttons -->
+        <div class="grid grid-cols-4 gap-1.5 text-xs font-semibold">
+          <button data-dmm="OFF" class="dmm-btn py-1.5 rounded-lg bg-slate-700 text-white border border-slate-500">OFF</button>
+          <button data-dmm="VDC" class="dmm-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">V DC</button>
+          <button data-dmm="OHM" class="dmm-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Ω / Cont.</button>
+          <button data-dmm="DIODE" class="dmm-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Diodi</button>
+        </div>
+      </section>
+
+      <!-- 3. SIMULATORE GUASTI & MANUTENZIONE -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 shadow-lg">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-2 flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          Iniezione Guasti (Ricerca Guasti)
+        </h2>
+        <select id="select-fault" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+          <option value="NONE">0. Scheda Sana (Funzionamento Nominale)</option>
+          <option value="CAP_BULGE">1. Condensatore Elettrolitico Gonfio (Alto ESR / Ripple)</option>
+          <option value="SHORT_3V3">2. Cortocircuito MLCC su Rail +3.3V (Prova Diodi 0.00V)</option>
+          <option value="COLD_SOLDER">3. Saldatura Fredda / Pista Interrotta su Driver Ponte H</option>
+          <option value="ESD_DAMAGE">4. MOSFET / IC Danneggiato da Scarica ESD</option>
+        </select>
+        <p id="fault-hint" class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+          Tutti gli stadi (protezione, VRM, logica, driver) operano entro le tolleranze.
+        </p>
+      </section>
+
+      <!-- 4. SICUREZZA ESD & OVERLAY VISIVI (EMI, TERMICO, STRATI) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 shadow-lg space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Sicurezza ESD, EMI & Viste Diagnostiche</h2>
+
+        <!-- ESD Wrist Strap Toggle -->
+        <label class="flex items-center justify-between bg-slate-950/70 p-2 rounded-lg border border-slate-800 cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-slate-200">Braccialetto ESD / Tappetino</div>
+            <div class="text-[10px] text-slate-400">Protezione contro scariche elettrostatiche</div>
+          </div>
+          <input id="toggle-esd" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+        </label>
+
+        <!-- EMI Overlay Toggle -->
+        <label class="flex items-center justify-between bg-slate-950/70 p-2 rounded-lg border border-slate-800 cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-slate-200">Campi EMI & Piani di Massa</div>
+            <div class="text-[10px] text-slate-400">Visualizza disturbi switching e disaccoppiamento</div>
+          </div>
+          <input id="toggle-emi" type="checkbox" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer" />
+        </label>
+
+        <!-- Thermal Camera Toggle -->
+        <label class="flex items-center justify-between bg-slate-950/70 p-2 rounded-lg border border-slate-800 cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold text-slate-200">Termocamera (Hot Spot IR)</div>
+            <div class="text-[10px] text-slate-400">Rileva surriscaldamenti anomali (Lez. 8)</div>
+          </div>
+          <input id="toggle-thermal" type="checkbox" class="w-4 h-4 accent-rose-500 rounded cursor-pointer" />
+        </label>
+
+        <!-- Exploded Stackup & Functional Blocks -->
+        <div class="grid grid-cols-2 gap-1.5 pt-1">
+          <button id="btn-explode-layers" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-amber-300 transition">
+            Esplodi Strati PCB
+          </button>
+          <button id="btn-functional-blocks" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-cyan-300 transition">
+            Blocchi Funzionali
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER 3D VIEWPORT -->
+    <section class="lg:col-span-6 flex flex-col gap-2 order-1 lg:order-2">
+      <div id="canvas-container" class="border border-slate-800 shadow-2xl flex-1">
+        <!-- Top Floating Legend / Instructions -->
+        <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+          <div class="bg-slate-950/85 backdrop-blur-md border border-slate-800 rounded-lg px-3 py-1.5 text-[11px] text-slate-300 pointer-events-auto">
+            <span class="font-semibold text-emerald-400">Comandi 3D:</span> Trascina per ruotare • Rotella per zoom • Tasto destro per spostare • <span class="text-amber-300 font-semibold">Clicca un componente</span> per scheda tecnica o misura DMM.
+          </div>
+          <div id="active-mode-pill" class="bg-slate-950/85 backdrop-blur-md border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] font-mono-tech text-sky-300">
+            MODALITÀ: ISPEZIONE COMPONENTI
+          </div>
+        </div>
+
+        <!-- ESD Warning Banner (Hidden by default) -->
+        <div id="esd-alert-banner" class="hidden absolute top-16 left-4 right-4 bg-rose-950/95 border-2 border-rose-500 rounded-xl p-3 text-xs text-rose-100 shadow-2xl z-20 flex items-start gap-3">
+          <div class="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <div class="flex-1">
+            <div class="font-bold text-rose-300 uppercase tracking-wide">Attenzione: Scarica Elettrostatica (ESD) Rilevata!</div>
+            <p class="mt-0.5 text-rose-100/90">Hai toccato un componente sensibile (MOSFET / Integrato CMOS) senza indossare il braccialetto ESD collegato a terra. Una scarica di 2.000 V perfora l'ossido di gate sul wafer di silicio!</p>
+          </div>
+          <button id="btn-close-esd" class="text-rose-300 hover:text-white font-bold px-2 py-1">✕</button>
+        </div>
+
+        <!-- Bottom Component Quick-Select Strip -->
+        <div class="absolute bottom-3 left-3 right-3 bg-slate-950/85 backdrop-blur-md border border-slate-800 rounded-xl p-2 z-10">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5 px-1">Accesso rapido componenti sulla scheda madre:</div>
+          <div id="quick-component-chips" class="flex flex-wrap gap-1.5">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT INSPECTOR PANEL: SCHEDA TECNICA COMPONENTE / MATERIALI / LEZIONI -->
+    <aside class="lg:col-span-3 flex flex-col gap-3 order-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg flex-1 flex flex-col max-h-[840px] overflow-y-auto">
+        <!-- Inspector Header -->
+        <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <span id="comp-badge" class="inline-block text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-1">
+              COMPONENTE PCB
+            </span>
+            <h2 id="comp-title" class="text-base font-bold text-white leading-snug">
+              Esplora la Scheda Madre 3D
+            </h2>
+            <p id="comp-subtitle" class="text-xs text-slate-400 font-mono-tech mt-0.5">
+              Clicca su un elemento per ispezionarlo
+            </p>
+          </div>
+        </div>
+
+        <!-- Dynamic Content Body -->
+        <div id="inspector-body" class="mt-3 space-y-3 text-xs leading-relaxed text-slate-300">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3">
+            <h3 class="font-bold text-sky-400 mb-1">Guida rapida all'uso in classe</h3>
+            <ul class="list-disc list-inside space-y-1 text-slate-300">
+              <li><strong>Clicca su qualsiasi componente 3D</strong> (resistenze, condensatori elettrolitici/ceramici, BJT, MOSFET, diodi, LED, trasformatore, regolatori, Ponte H, temporizzatore, saldature) per leggerne costruzione, funzionamento e ruolo.</li>
+              <li><strong>Usa "Esplodi Strati PCB"</strong> per osservare FR-4, rame, solder mask, serigrafia e il <em>wafer di silicio</em> interno al chip principale.</li>
+              <li><strong>Attiva il Multimetro (DMM)</strong> in modalità <code class="text-amber-300">V DC</code>, <code class="text-amber-300">Ω</code> o <code class="text-amber-300">Diodi</code> e tocca i componenti o i Test Point (<code class="text-emerald-300">TP</code>) per diagnostica a scheda spenta o alimentata.</li>
+              <li><strong>Apri "Percorso 10 Lezioni"</strong> in alto per seguire tutte le 10 lezioni del triennio MAT con azioni 3D guidate e verifica finale.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3">
+            <h3 class="font-bold text-amber-400 mb-1">Legenda Test Point (TP) sulla Scheda</h3>
+            <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-[11px] mt-1.5">
+              <div class="bg-slate-900 p-1.5 rounded border border-slate-800"><span class="text-rose-400 font-bold">TP_12V</span>: Ingresso VRM</div>
+              <div class="bg-slate-900 p-1.5 rounded border border-slate-800"><span class="text-amber-400 font-bold">TP_5V</span>: Logica & USB</div>
+              <div class="bg-slate-900 p-1.5 rounded border border-slate-800"><span class="text-sky-400 font-bold">TP_3V3</span>: Rail Core/IC</div>
+              <div class="bg-slate-900 p-1.5 rounded border border-slate-800"><span class="text-emerald-400 font-bold">TP_GND</span>: Massa (0V)</div>
+              <div class="bg-slate-900 p-1.5 rounded border border-slate-800"><span class="text-purple-400 font-bold">TP_PWM</span>: Uscita Timer</div>
+              <div class="bg-slate-900 p-1.5 rounded border border-slate-800"><span class="text-cyan-400 font-bold">TP_EN</span>: Abilitazione</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL / DRAWER: PERCORSO 10 LEZIONI & QUIZ FINALE -->
+  <div id="modal-lessons" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Percorso Didattico Completo in 10 Lezioni — Manutenzione Elettrico-Elettronica</h2>
+          <p class="text-xs text-slate-400">Obiettivi didattici, configurazione interattiva della scheda 3D e verifica operativa delle competenze</p>
+        </div>
+        <button id="btn-close-lessons" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Chiudi ✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <!-- Lesson List -->
+        <div id="lessons-nav" class="md:col-span-4 space-y-1.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Selected Lesson Detail -->
+        <div id="lesson-detail-panel" class="md:col-span-8 bg-slate-950/80 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MATERIALI, WAFER DI SILICIO E SALDATURE SMD/THT -->
+  <div id="modal-materials" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Tecnologia Costruttiva: Materiali PCB, Wafer di Silicio e Saldature SMD/THT</h2>
+          <p class="text-xs text-slate-400">Approfondimento strutturale per l'analisi e la riparazione delle schede elettroniche</p>
+        </div>
+        <button id="btn-close-materials" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Chiudi ✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-4 text-xs leading-relaxed text-slate-300">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-sm font-bold text-emerald-400 mb-2">1. Stratigrafia e Materiali del PCB (Stackup)</h3>
+            <ul class="space-y-2">
+              <li><strong class="text-white">Substrato FR-4 (Flame Retardant 4):</strong> tessuto in fibra di vetro impregnato con resina epossidica. Garantisce rigidità meccanica, isolamento dielettrico e resistenza al calore della saldatura (Tg ~ 130–170 °C).</li>
+              <li><strong class="text-white">Lamine di Rame (Copper Foil):</strong> spessore tipico 1 oz/ft² (35 µm) per segnali e 2 oz/ft² (70 µm) per piste di potenza VRM. Le piste larghe riducono resistenza e caduta di tensione.</li>
+              <li><strong class="text-white">Solder Mask (Maschera di saldatura):</strong> polimero epossidico (verde/nero) che isola il rame dall'ossidazione ed evita ponti di stagno accidentali tra piazzole vicine.</li>
+              <li><strong class="text-white">Finitura Superficiale (ENIG / HASL):</strong> oro chimico su nichel (ENIG) o lega stagnata (HASL) per mantenere saldabili le piazzole (pad) e proteggerle dalla corrosione.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-sm font-bold text-sky-400 mb-2">2. Dal Wafer di Silicio al Microchip su PCB</h3>
+            <ul class="space-y-2">
+              <li><strong class="text-white">Wafer di Silicio Monocristallino:</strong> disco sottile di silicio purissimo (99,9999999%) drogato con impurità di tipo P (Boro) e N (Fosforo/Arsenico) tramite fotolitografia per creare milioni di transistor MOSFET micro-integrati.</li>
+              <li><strong class="text-white">Die e Wire Bonding / Flip-Chip:</strong> il singolo quadratino tagliato dal wafer (<em>die</em>) viene fissato sul telaio del package e collegato ai pin esterni tramite sottilissimi fili d'oro/rame o micro-sfere (BGA).</li>
+              <li><strong class="text-white">Vulnerabilità in Manutenzione:</strong> l'ossido di gate interno ai transistor sul wafer ha spessore di pochi nanometri: una scarica ESD o una sovratensione lo perfora irreversibilmente.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+          <h3 class="text-sm font-bold text-amber-400 mb-2">3. Confronto Saldature THT vs. SMD e Criteri di Ispezione</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2">
+            <div class="bg-slate-900/90 p-3 rounded-lg border border-slate-800">
+              <div class="font-bold text-white mb-1">Saldatura THT (Through-Hole)</div>
+              <p>Il reoforo attraversa un foro metallizzato (PTH). Lo stagno (lega Sn96.5/Ag3/Cu0.5 senza piombo) deve formare un menisco concavo brillante su entrambi i lati della scheda, garantendo tenuta meccanica ed elettrica.</p>
+            </div>
+            <div class="bg-slate-900/90 p-3 rounded-lg border border-slate-800">
+              <div class="font-bold text-white mb-1">Saldatura SMD (Surface Mount)</div>
+              <p>Il componente poggia direttamente sulla piazzola superficiale. Richiede pasta saldante (reflow) o stilo a punta fine / aria calda. Permette alta densità e piste corte (minore induttanza parassita).</p>
+            </div>
+            <div class="bg-slate-900/90 p-3 rounded-lg border border-slate-800">
+              <div class="font-bold text-rose-300 mb-1">Difetti Tipici in Manutenzione</div>
+              <p><strong>Saldatura fredda:</strong> aspetto opaco, granuloso e crepato dovuto a temperatura insufficiente o movimento durante il raffreddamento; genera resistenza serie e falsi contatti intermittenti.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button id="btn-materials-to-3d" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+            Attiva Vista Esplosa Strati & Wafer nel 3D →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATABASE TECNICO DEI COMPONENTI E DELLE 10 LEZIONI
+    // =========================================================================
+    const COMPONENTS_DB = {
+      resistor_tht_smd: {
+        id: "resistor_tht_smd",
+        shortName: "Resistenze (THT/SMD)",
+        title: "Resistenze di Precisione e Potenza (THT & SMD)",
+        badge: "PASSIVO • R1–R14",
+        packageInfo: "Assiale THT 1/4W (codice colori) + Chip SMD 0805 / 1206 (codice 3/4 cifre)",
+        construction: "Nel modello THT un film metallico o a strato di carbone è depositato su un cilindro ceramico con cappucci terminali e rivestimento isolante colorato. Nel modello SMD un film resistivo di ossido di rutenio è serigrafato su substrato di allumina (Al₂O₃) con terminazioni stagnate.",
+        functioning: "Si oppone al passaggio della corrente elettrica secondo la Legge di Ohm (V = R · I), dissipando energia elettrica in calore per effetto Joule e creando cadute di tensione controllate o partitori di tensione.",
+        whyUsed: "Fondamentali sulla scheda madre per polarizzare le basi/gate dei transistor, limitare la corrente nei diodi LED, impostare la tensione di uscita nei partitori di feedback dei regolatori DC-DC e terminare le linee dati.",
+        datasheetParams: "Valore nominale (Ω), Tolleranza (±1% o ±5%), Potenza massima dissipabile (es. 0.125W per 0805, 0.25W per THT), Tensione massima di lavoro e coefficiente di temperatura (ppm/°C).",
+        maintenanceFaults: "Apertura del circuito per sovracorrente (resistenza bruciata/annerita), variazione di valore per stress termico o micro-fratture meccaniche sui corpi ceramici SMD.",
+        functionalBlock: "LOGICA",
+        baseTempC: 34,
+        dmm: {
+          vdc: (state) => state.powerOn ? (state.fault === "SHORT_3V3" ? 0.12 : 3.30) : 0.00,
+          ohm: (state) => 1000.0, // 1.00 kΩ
+          diode: (state) => 0.48,
+          note: "Partitore di feedback / pull-up su linea 3.3V (R = 1.00 kΩ ±1%)."
+        }
+      },
+      cap_electrolytic: {
+        id: "cap_electrolytic",
+        shortName: "Cond. Elettrolitici",
+        title: "Condensatori Elettrolitici in Alluminio (Filtro VRM)",
+        badge: "PASSIVO POLARIZZATO • C1–C4",
+        packageInfo: "Radiale THT cilindrico con valvola di sfiato superiore (vent) e banda negativa (-)",
+        construction: "Due fogli di alluminio (anodo inciso elettrochimicamente e catodo) separati da carta imbevuta di elettrolita liquido o polimero solido, avvolti a spirale in un involucro cilindrico di alluminio. L'ossido di alluminio (Al₂O₃) funge da sottilissimo dielettrico.",
+        functioning: "Immagazzina energia elettrostatica (Q = C · V). Grazie all'elevata capacità (centinaia o migliaia di µF) livella le pulsazioni di tensione (ripple) fornendo picchi istantanei di corrente ai circuiti a valle.",
+        whyUsed: "Indispensabili negli stadi di ingresso e uscita degli alimentatori e dei regolatori VRM della scheda madre per stabilizzare le linee +12V e +5V ed evitare crolli di tensione durante i transitori di carico.",
+        datasheetParams: "Capacità (µF), Tensione nominale (V DC, scegliere sempre ≥ +25% rispetto alla tensione di lavoro), Temperatura massima (105 °C obbligatoria per alimentatori), ESR (Equivalent Series Resistance) e durata in ore.",
+        maintenanceFaults: "Guasto n.1 negli alimentatori: l'elettrolita si asciuga per il calore, l'ESR aumenta e la capacità crolla. La sommità del cilindro si gonfia (rigonfiamento) e la tensione crolla sotto carico.",
+        functionalBlock: "ALIMENTAZIONE",
+        baseTempC: 42,
+        dmm: {
+          vdc: (state) => {
+            if (!state.powerOn) return 0.00;
+            if (state.fault === "CAP_BULGE") {
+              return Math.max(6.8, 11.6 - (state.load / 100) * 4.5);
+            }
+            return 12.02 - (state.load / 100) * 0.12;
+          },
+          ohm: (state) => state.fault === "CAP_BULGE" ? 18.5 : 4200,
+          diode: (state) => state.fault === "CAP_BULGE" ? 0.14 : 0.56,
+          note: "Condensatore di livellamento su rail +12V. Se gonfio, ESR elevato e forte ripple sotto carico."
+        }
+      },
+      cap_ceramic: {
+        id: "cap_ceramic",
+        shortName: "Cond. Ceramici MLCC",
+        title: "Condensatori Ceramici Multistrato (MLCC)",
+        badge: "PASSIVO NON POLARIZZATO • C10–C24",
+        packageInfo: "Chip SMD 0603 / 0805 marrone-ocra con terminazioni metalliche laterali",
+        construction: "Alternanza di decine di sottili strati di materiale ceramico dielettrico (es. titanato di bario X7R/X5R o C0G) ed elettrodi metallici interni interdigitati, sinterizzati ad alta temperatura.",
+        functioning: "Presenta un'impedenza bassissima alle alte frequenze e un'induttanza parassita (ESL) trascurabile, cortocircuitando a massa i disturbi impulsivi ad alta frequenza.",
+        whyUsed: "Posizionati a pochissimi millimetri dai pin di alimentazione di CPU, Ponte H e temporizzatori come condensatori di disaccoppiamento (bypass) per sopprimere il rumore digitale e le interferenze EMI.",
+        datasheetParams: "Capacità (pF – µF, es. 100 nF = 0.1 µF), Tensione nominale (V), Classe dielettrica (C0G/NP0 per stabilità termica, X7R per disaccoppiamento) e dimensione fisica (0603, 0805).",
+        maintenanceFaults: "Cortocircuito franco verso massa (0 Ω) causato da flessione meccanica del PCB (cricche nel corpo ceramico) o sovratensioni. Blocca l'avvio dell'intera linea di alimentazione.",
+        functionalBlock: "LOGICA",
+        baseTempC: 33,
+        dmm: {
+          vdc: (state) => {
+            if (!state.powerOn) return 0.00;
+            if (state.fault === "SHORT_3V3") return 0.00;
+            return 3.30 - (state.load / 100) * 0.03;
+          },
+          ohm: (state) => state.fault === "SHORT_3V3" ? 0.2 : 1850,
+          diode: (state) => state.fault === "SHORT_3V3" ? 0.00 : 0.42,
+          note: "Disaccoppiamento sul rail +3.3V. In caso di cricca meccanica va in corto netto (0.00V in prova diodi)."
+        }
+      },
+      transistor_bjt: {
+        id: "transistor_bjt",
+        shortName: "Transistor BJT",
+        title: "Transistor Bipolare a Giunzione (BJT NPN/PNP)",
+        badge: "SEMICONDUTTORE • Q1–Q2",
+        packageInfo: "TO-92 (THT a 3 reofori) / SOT-23 (SMD a 3 terminali)",
+        construction: "Cristallo di silicio drogato con tre regioni consecutive (N-P-N o P-N-P) separate da due giunzioni PN (Base-Emettitore e Base-Collettore), incapsulato in resina epossidica.",
+        functioning: "Dispositivo controllato in corrente: una piccola corrente entrante nella Base (IB) regola una corrente molto maggiore tra Collettore ed Emettitore (IC = β · IB), operando in zona lineare (amplificatore) o in saturazione/interdizione (interruttore).",
+        whyUsed: "Impiegato sulla scheda madre per adattare livelli logici (level shifting), pilotare LED di stato, cicalini o relè ausiliari a partire dai deboli segnali dei microcontrollori.",
+        datasheetParams: "Polarità (NPN/PNP), VCEO max (tensione collettore-emettitore), IC max (corrente continua di collettore), Guadagno hFE (β) e piedinatura (E-B-C).",
+        maintenanceFaults: "Giunzione Base-Emettitore o Collettore-Emettitore in cortocircuito o aperta; verificabile rapidamente con il multimetro in modalità Prova Diodi (~0.65V tra Base ed Emettitore).",
+        functionalBlock: "LOGICA",
+        baseTempC: 36,
+        dmm: {
+          vdc: (state) => state.powerOn ? (state.fault === "SHORT_3V3" ? 0.0 : 0.68) : 0.00,
+          ohm: (state) => 640,
+          diode: (state) => 0.65,
+          note: "Giunzione Base-Emettitore NPN: caduta tipica ~0.65V in polarizzazione diretta."
+        }
+      },
+      transistor_mosfet: {
+        id: "transistor_mosfet",
+        shortName: "Transistor MOSFET",
+        title: "MOSFET di Potenza a Canale N (Stadio VRM)",
+        badge: "SEMICONDUTTORE POTENZA • Q10–Q13",
+        packageInfo: "DPAK (TO-252) / SO-8 Power con aletta metallica di dissipazione",
+        construction: "Struttura verticale Trench-MOS su wafer di silicio in cui l'elettrodo di Gate è isolato dal canale semiconduttore tramite un sottilissimo strato di biossido di silicio (SiO₂).",
+        functioning: "Dispositivo controllato in tensione: applicando una tensione tra Gate e Source (VGS > Vth) si crea un canale conduttivo a bassissima resistenza (RDS(on) di pochi milliohm) tra Drain e Source.",
+        whyUsed: "È il cuore dei convertitori DC-DC Buck (VRM) della scheda madre: commuta ad alta frequenza (200 kHz – 1 MHz) con perdite minime per abbassare i +12V alle tensioni di core.",
+        datasheetParams: "VDS max (tensione Drain-Source), ID max (corrente continua), RDS(on) (resistenza in conduzione in mΩ), Carica di Gate Qg e tensione di soglia VGS(th).",
+        maintenanceFaults: "Perforazione dell'ossido di Gate per scarica ESD (sensibilissimo!) o cortocircuito Drain-Source per sovratemperatura, causando l'intervento immediato della protezione dell'alimentatore.",
+        functionalBlock: "ALIMENTAZIONE",
+        baseTempC: 54,
+        dmm: {
+          vdc: (state) => {
+            if (!state.powerOn) return 0.00;
+            if (state.fault === "ESD_DAMAGE") return 0.15;
+            return 12.00;
+          },
+          ohm: (state) => state.fault === "ESD_DAMAGE" ? 1.4 : 3200,
+          diode: (state) => state.fault === "ESD_DAMAGE" ? 0.02 : 0.51,
+          note: "Diodo intrinseco (Body Diode) Source->Drain ~0.51V. Se danneggiato da ESD, va in corto."
+        }
+      },
+      diode_generic: {
+        id: "diode_generic",
+        shortName: "Diodi & Protezioni TVS",
+        title: "Diodi Raddrizzatori, Schottky e Protezione TVS",
+        badge: "SEMICONDUTTORE • D1–D4",
+        packageInfo: "DO-41 / SMA-SMB SMD con fascia bianca/grigia che identifica il Catodo (K)",
+        construction: "Giunzione P-N su silicio (o giunzione metallo-semiconduttore nei diodi Schottky per bassa caduta di tensione) racchiusa in contenitore plastico o vetroso.",
+        functioning: "Conduce corrente in un solo verso (dall'Anodo al Catodo quando VA > VK + Vf, con Vf ≈ 0.7V per silicio e 0.3V per Schottky) e blocca la conduzione inversa. I diodi TVS assorbono picchi transitori di sovratensione.",
+        whyUsed: "Proteggono l'ingresso della scheda contro inversioni di polarità, scariche elettrostatiche (ESD) sulle porte esterne e extratensioni induttive generate da ventole o relè.",
+        datasheetParams: "Tensione inversa ripetitiva VRRM, Corrente diretta media IF(AV), Caduta di tensione diretta VF e tempo di risposta (per diodi Schottky e TVS).",
+        maintenanceFaults: "Cortocircuito netto in entrambi i versi (tipico di un diodo TVS sacrificatosi per proteggere la scheda da una sovratensione) oppure circuito aperto.",
+        functionalBlock: "PROTEZIONE",
+        baseTempC: 35,
+        dmm: {
+          vdc: (state) => state.powerOn ? 11.72 : 0.00,
+          ohm: (state) => 890,
+          diode: (state) => 0.32,
+          note: "Diodo Schottky di protezione: caduta diretta ~0.32V (verso opposto: OL)."
+        }
+      },
+      diode_led: {
+        id: "diode_led",
+        shortName: "Diodi LED Stato",
+        title: "Diodi Emettitori di Luce (LED Diagnostici)",
+        badge: "OPTOELETTRONICA • LED1–LED3",
+        packageInfo: "SMD 0805 / THT 3mm (Anodo lungo / Catodo lato piatto) con resistore serie",
+        construction: "Giunzione semiconduttrice composta da semiconduttori composti (es. GaN, InGaN, AlGaInP) su substrato trasparente che emette fotoni per elettroluminescenza.",
+        functioning: "Quando polarizzato direttamente oltre la tensione di soglia (Vf ≈ 1.8V–3.2V in base al colore), la ricombinazione elettrone-lacuna libera fotoni visibili. Richiede sempre una resistenza di limitazione della corrente.",
+        whyUsed: "Forniscono al tecnico manutentore un'indicazione visiva immediata della presenza dei rail di alimentazione (+12V, +5V, +3.3V) o dello stato di errore/attività.",
+        datasheetParams: "Colore / Lunghezza d'onda (nm), Tensione diretta VF, Corrente nominale IF (tipicamente 5–20 mA) e polarità.",
+        maintenanceFaults: "LED spento per mancanza del rail di alimentazione a monte, resistenza di limitazione interrotta o saldatura fredda.",
+        functionalBlock: "LOGICA",
+        baseTempC: 31,
+        dmm: {
+          vdc: (state) => {
+            if (!state.powerOn) return 0.00;
+            if (state.fault === "SHORT_3V3") return 0.00;
+            return 2.05;
+          },
+          ohm: (state) => 1200,
+          diode: (state) => 1.85,
+          note: "LED diagnostico alimentazione: caduta diretta ~1.85V–2.05V quando acceso."
+        }
+      },
+      transformer: {
+        id: "transformer",
+        shortName: "Trasformatore / Indutt.",
+        title: "Trasformatore Pulse / Flyback & Induttori in Ferrite",
+        badge: "MAGNETICO • T1 / L1",
+        packageInfo: "Nucleo magnetico E-Core / toroidale in ferrite con avvolgimenti in rame smaltato",
+        construction: "Due o più avvolgimenti di filo di rame isolato avvolti attorno a un nucleo ferromagnetico in ferrite ad alta permeabilità, progettato per lavorare ad alte frequenze senza perdite per correnti parassite.",
+        functioning: "Trasferisce energia tramite induzione elettromagnetica (Legge di Faraday) garantendo isolamento galvanico tra primario e secondario oppure immagazzina energia magnetica nei convertitori DC-DC.",
+        whyUsed: "Isola le sezioni di potenza/rete o le interfacce di comunicazione (Ethernet/gate drive) e filtra la corrente commutata nei convertitori switching della scheda.",
+        datasheetParams: "Rapporto spire (Turns Ratio), Induttanza primaria (µH/mH), Corrente di saturazione Isat, Tensione di isolamento (kV) e frequenza operativa.",
+        maintenanceFaults: "Raramente si guasta l'avvolgimento interno; più frequentemente si verificano saldature crepate sui pin pesanti del rocchetto a causa delle vibrazioni meccaniche e dilatazioni termiche.",
+        functionalBlock: "ALIMENTAZIONE",
+        baseTempC: 46,
+        dmm: {
+          vdc: (state) => state.powerOn ? 11.95 : 0.00,
+          ohm: (state) => 0.4,
+          diode: (state) => 0.01,
+          note: "Avvolgimento in rame: resistenza DC bassissima (< 1 Ω), continuità sonora attiva."
+        }
+      },
+      voltage_regulator: {
+        id: "voltage_regulator",
+        shortName: "Regolatori Tensione",
+        title: "Regolatori di Tensione Lineari (LDO) e Switching Buck",
+        badge: "CONTROLLO POTENZA • U2–U3",
+        packageInfo: "SOT-223 / TO-263 con tab termico saldato al piano di massa (GND)",
+        construction: "Circuito integrato monolitico su wafer di silicio che integra un riferimento di tensione di precisione (bandgap), un amplificatore d'errore, un elemento di regolazione (pass-transistor) e protezioni termiche/cortocircuito.",
+        functioning: "Confronta costantemente la tensione d'uscita (tramite pin FB/Sense) con il riferimento interno e regola la conduzione per mantenere costante la tensione d'uscita (es. +5V o +3.3V) al variare del carico.",
+        whyUsed: "Genera i rail stabilizzati (+5V per periferiche/logica e +3.3V per integrati e sensori) a partire dalla tensione principale +12V, proteggendo i chip sensibili da sbalzi di tensione.",
+        datasheetParams: "Tensione d'ingresso max VIN, Tensione d'uscita VOUT (fissa o regolabile), Corrente massima IOUT, Dropout voltage (per LDO) e pin di abilitazione (EN).",
+        maintenanceFaults: "Surriscaldamento per sovraccarico a valle (va in thermal shutdown), mancanza del segnale Enable (EN = 0V) che lo tiene spento, oppure cortocircuito interno VIN-VOUT.",
+        functionalBlock: "ALIMENTAZIONE",
+        baseTempC: 58,
+        dmm: {
+          vdc: (state) => {
+            if (!state.powerOn) return 0.00;
+            if (state.fault === "SHORT_3V3") return 0.05;
+            if (state.fault === "CAP_BULGE" && state.load > 60) return 2.65;
+            return 3.30 - (state.load / 100) * 0.04;
+          },
+          ohm: (state) => state.fault === "SHORT_3V3" ? 0.3 : 1450,
+          diode: (state) => state.fault === "SHORT_3V3" ? 0.00 : 0.44,
+          note: "Uscita regolata +3.3V DC (Pin VOUT). Controllare anche pin EN (+3.3V) e VIN (+12V)."
+        }
+      },
+      h_bridge: {
+        id: "h_bridge",
+        shortName: "Ponti H Logici",
+        title: "Driver a Ponte H Logico Integrato (Controllo Ventole/Attuatori)",
+        badge: "DRIVER / ATTUATORI • U5",
+        packageInfo: "SOIC-16 / PowerSOP con 4 MOSFET interni e logica di controllo anti-shoot-through",
+        construction: "Circuito integrato che racchiude quattro interruttori a semiconduttore (MOSFET high-side e low-side) disposti a forma di 'H' attorno al carico, pilotati da un blocco logico con protezione da conduzione simultanea (dead-time).",
+        functioning: "Attivando diagonalmente due interruttori opposti (Q1+Q4 oppure Q2+Q3) inverte la polarità della tensione sul carico (motore DC/ventola/attuatore) permettendo rotazione oraria, antioraria, frenatura e regolazione di velocità via PWM.",
+        whyUsed: "Consente alla scheda madre di comandare attuatori bidirezionali, sportelli motorizzati o pompe/ventole di raffreddamento ad alta corrente partendo da semplici segnali logici a 3.3V/5V.",
+        datasheetParams: "Tensione di alimentazione motore VM, Corrente continua e di picco per canale, Livelli logici d'ingresso (3.3V/5V), Frequenza massima PWM e pin di diagnostica/fault.",
+        maintenanceFaults: "Saldature fredde sui pin di potenza OUT1/OUT2 per stress termico meccanico, oppure bruciatura dello stadio finale se il motore/ventola collegato si blocca meccanicamente (stallo).",
+        functionalBlock: "DRIVER",
+        baseTempC: 49,
+        dmm: {
+          vdc: (state) => {
+            if (!state.powerOn) return 0.00;
+            if (state.fault === "COLD_SOLDER") return 0.00;
+            return 11.40 * (0.4 + (state.load / 100) * 0.6);
+          },
+          ohm: (state) => state.fault === "COLD_SOLDER" ? 999999 : 28.5,
+          diode: (state) => state.fault === "COLD_SOLDER" ? 0.00 : 0.53,
+          note: "Uscita Ponte H (OUT1-OUT2). Con saldatura fredda il circuito verso il carico risulta aperto (OL)."
+        }
+      },
+      timer_ic: {
+        id: "timer_ic",
+        shortName: "Temporizzatori (IC)",
+        title: "Circuito Integrato Temporizzatore & Generatore PWM / Clock",
+        badge: "LOGICA / TIMING • U4 (NE555 / OSC)",
+        packageInfo: "SOIC-8 / DIP-8 con rete RC esterna di temporizzazione",
+        construction: "Integrato su silicio contenente due comparatori di tensione di precisione, un flip-flop SR, un transistor di scarica e uno stadio d'uscita totem-pole ad alta corrente.",
+        functioning: "Caricando e scaricando un condensatore esterno tramite resistenze di precisione (rete RC) tra 1/3 VCC e 2/3 VCC, genera ritardi temporali (monostabile) o onde quadre continue / segnali PWM (astabile).",
+        whyUsed: "Fornisce impulsi di temporizzazione per sequenze di avvio (Power-On Reset), watchdog di sicurezza e modulazione PWM per il controllo di velocità del Ponte H.",
+        datasheetParams: "Tensione di alimentazione VCC (es. 4.5V–16V o versione CMOS 2V–18V), Frequenza massima di oscillazione, Corrente di sink/source sull'uscita OUT e stabilità termica.",
+        maintenanceFaults: "Assenza del segnale PWM in uscita per guasto dell'integrato (es. scarica ESD) oppure deriva della frequenza dovuta al degrado del condensatore della rete RC.",
+        functionalBlock: "LOGICA",
+        baseTempC: 37,
+        dmm: {
+          vdc: (state) => {
+            if (!state.powerOn) return 0.00;
+            if (state.fault === "SHORT_3V3" || state.fault === "ESD_DAMAGE") return 0.00;
+            return 2.48; // Valore medio DC di un'onda quadra PWM 50% a 5V
+          },
+          ohm: (state) => 2100,
+          diode: (state) => state.fault === "ESD_DAMAGE" ? 0.03 : 0.58,
+          note: "Pin OUT (PWM): un multimetro in V DC legge il valore medio (~2.5V); per vedere l'onda quadra serve l'oscilloscopio."
+        }
+      },
+      solder_joints: {
+        id: "solder_joints",
+        shortName: "Saldature SMD/THT & Vias",
+        title: "Saldature SMD/THT, Piste in Rame, Vias & Ripristino Jumper",
+        badge: "ISPEZIONE MECCANICA • J1 / VIA",
+        packageInfo: "Fori metallizzati PTH (THT), Piazzole ENIG (SMD) e filo Jumper isolato Kynar",
+        construction: "Le piste in rame (1-2 oz) collegano i componenti sullo stesso strato, mentre i fori metallizzati (Vias) connettono elettricamente gli strati superiore e inferiore. La lega saldante Sn-Ag-Cu crea un legame intermetallico tra reoforo e piazzola.",
+        functioning: "Assicura continuità elettrica a bassissima resistenza (< 0.05 Ω) e ancoraggio meccanico resistente a vibrazioni e cicli termici.",
+        whyUsed: "La qualità delle saldature e l'integrità delle piste determinano l'affidabilità nel tempo dell'intero apparato elettronico.",
+        datasheetParams: "Standard IPC-A-610: menisco bagnato, lucido e concavo; distanza minima di isolamento (Clearance) tra piste adiacenti in base alla tensione.",
+        maintenanceFaults: "Saldature fredde (opache e incrinate), piazzole strappate durante dissaldature errate (temperatura eccessiva) e piste interrotte ripristinabili con ponticello (jumper wire) fissato meccanicamente.",
+        functionalBlock: "PROTEZIONE",
+        baseTempC: 32,
+        dmm: {
+          vdc: (state) => state.powerOn ? (state.fault === "COLD_SOLDER" ? 0.00 : 12.00) : 0.00,
+          ohm: (state) => state.fault === "COLD_SOLDER" ? 48.5 : 0.1,
+          diode: (state) => state.fault === "COLD_SOLDER" ? 0.00 : 0.00,
+          note: "Continuità pista/saldatura: sana = 0.1 Ω (BEEP); con saldatura fredda sale a ~48.5 Ω."
+        }
+      }
+    };
+
+    const LESSONS_DATA = [
+      {
+        num: 1,
+        title: "Anatomia fisica e stratigrafia di una PCB",
+        objectives: "Riconoscere substrato FR-4, strati di rame (oz/ft²), solder mask, serigrafia, finiture ENIG/HASL, fori metallizzati (via) e struttura interna del wafer di silicio.",
+        labActivity: "Esplodi gli strati della scheda madre 3D per osservare la sovrapposizione tra Core FR-4, Prepreg, piste in rame, Solder Mask e il die di silicio dentro il processore.",
+        actionLabel: "Mostra Esploso Strati PCB & Wafer in 3D",
+        actionType: "EXPLODE_ON",
+        question: "Qual è la funzione principale della Solder Mask (maschera di saldatura) su un PCB?",
+        options: [
+          "Aumentare la conducibilità termica del rame",
+          "Proteggere le piste in rame dall'ossidazione ed evitare ponti di stagno accidentali",
+          "Sostituire il substrato isolante FR-4"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 2,
+        title: "Componenti THT e SMD, package e criteri di ricambio",
+        objectives: "Distinguere package Through-Hole e Surface Mount, identificare polarità (diodi, elettrolitici, IC) e verificare i parametri critici da datasheet (tensione, corrente, temperatura, ESR).",
+        labActivity: "Seleziona sul modello 3D le resistenze (THT/SMD), i condensatori elettrolitici/ceramici, BJT, MOSFET e diodi confrontando package e criteri di sostituzione.",
+        actionLabel: "Evidenzia Condensatore Elettrolitico (Parametri Ricambio)",
+        actionType: "SELECT_CAP",
+        question: "Quando sostituisci un condensatore elettrolitico guasto su una scheda di alimentazione, quale parametro oltre a capacità (µF) e tensione (V) è fondamentale?",
+        options: [
+          "Il colore dell'involucro plastico",
+          "La temperatura massima (es. 105 °C) e una bassa resistenza serie equivalente (Low ESR)",
+          "La frequenza di clock del processore"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 3,
+        title: "Dallo schema elettrico al PCB layout (CAD EDA)",
+        objectives: "Comprendere la relazione tra larghezza delle piste e corrente trasportata, distanze di isolamento (clearance), piani di massa (GND plane) e controlli DRC.",
+        labActivity: "Attiva l'overlay 'Campi EMI & Piani di Massa' per osservare come le piste di potenza più larghe e i condensatori ceramici vicini ai chip riducono cadute di tensione e disturbi.",
+        actionLabel: "Attiva Overlay Piani di Massa & Campi EMI",
+        actionType: "EMI_ON",
+        question: "Perché le piste di alimentazione (es. +12V VRM) sono progettate molto più larghe rispetto alle piste di segnale logico?",
+        options: [
+          "Per facilitare la lettura della serigrafia",
+          "Per ridurre la resistenza elettrica, la caduta di tensione e il riscaldamento al passaggio di correnti elevate",
+          "Per aumentare l'induttanza parassita del circuito"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 4,
+        title: "Tecniche di saldatura, dissaldatura e rilavorazione",
+        objectives: "Valutare visivamente una saldatura THT e SMD secondo gli standard di qualità, prevenire il distacco delle piazzole (pad) e riconoscere una saldatura fredda.",
+        labActivity: "Ispeziona l'hotspot 'Saldature SMD/THT & Vias' sulla scheda 3D per confrontare il menisco lucido ottimale con i difetti da rilavorazione.",
+        actionLabel: "Ispeziona Saldature SMD/THT e Vias in 3D",
+        actionType: "SELECT_SOLDER",
+        question: "Come si presenta visivamente una cosiddetta 'saldatura fredda' su una scheda elettronica?",
+        options: [
+          "Con un menisco concavo, liscio e brillante",
+          "Opaca, granulosa e spesso incrinata attorno al reoforo, causando falsi contatti",
+          "Completamente ricoperta di solder mask verde"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 5,
+        title: "Ripristino piste/piazzole, sicurezza elettrica, ESD e RAEE",
+        objectives: "Applicare le regole di sicurezza elettrica e protezione dalle scariche elettrostatiche (ESD), conoscere il ripristino tramite jumper wire e il corretto smaltimento RAEE.",
+        labActivity: "Prova a disattivare il braccialetto ESD e cliccare sul MOSFET o Temporizzatore per osservare l'effetto di una scarica elettrostatica sui componenti CMOS.",
+        actionLabel: "Simula Rischio ESD (Disattiva Braccialetto)",
+        actionType: "ESD_TEST",
+        question: "Perché è obbligatorio indossare il braccialetto ESD collegato a terra prima di maneggiare una scheda madre?",
+        options: [
+          "Per evitare di prendere la scossa a 230 V AC",
+          "Per scaricare a terra l'elettricità statica del corpo ed evitare di perforare l'ossido di gate dei MOSFET/IC",
+          "Per migliorare la luminosità dei LED di stato"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 6,
+        title: "Logica di troubleshooting e scomposizione funzionale",
+        objectives: "Scomporre una scheda complessa in stadi funzionali (Protezione, Alimentazione VRM, Logica/Timing, Driver/Attuatori) per isolare sistematicamente un guasto.",
+        labActivity: "Attiva la vista 'Blocchi Funzionali' sulla scheda 3D per distinguere visivamente i quattro stadi circuitali prima di iniziare qualsiasi misura.",
+        actionLabel: "Colora Stadi Funzionali sulla PCB 3D",
+        actionType: "BLOCKS_ON",
+        question: "Qual è il primo passo corretto nel metodo di troubleshooting davanti a un apparato elettronico guasto?",
+        options: [
+          "Dissaldare subito il microprocessore principale",
+          "Raccogliere i sintomi, ispezionare visivamente la scheda e scomporre il circuito in blocchi funzionali",
+          "Aumentare la tensione di alimentazione fino a quando il componente guasto fuma"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 7,
+        title: "Misure a scheda disalimentata e alimentata",
+        objectives: "Eseguire misure sicure a scheda spenta (continuità, ricerca corti verso GND, prova diodi) e a scheda alimentata (tensione dei rail +12V, +5V, +3.3V).",
+        labActivity: "Inserisci il Guasto 2 (Cortocircuito su +3.3V), imposta il Multimetro su 'Diodi' e misura sul condensatore ceramico MLCC o su TP_3V3.",
+        actionLabel: "Prepara Scenario Corto +3.3V & Multimetro Diodi",
+        actionType: "LAB_SHORT_3V3",
+        question: "A scheda rigorosamente spenta, cosa indica una lettura di 0.00 V (e beep continuo) in modalità Prova Diodi tra il rail +3.3V e GND?",
+        options: [
+          "Che il rail +3.3V è perfettamente isolato",
+          "La presenza di un cortocircuito franco verso massa su quella linea di alimentazione",
+          "Che la batteria tampone è completamente carica"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 8,
+        title: "Analisi termica, guasti intermittenti e report guasto",
+        objectives: "Utilizzare l'analisi termica (hot spot) per individuare componenti in dispersione o sovraccarico e diagnosticare guasti termici/intermittenti.",
+        labActivity: "Attiva la 'Termocamera (Hot Spot IR)' con scheda alimentata ad alto carico o con MOSFET danneggiato per individuare i punti critici.",
+        actionLabel: "Attiva Termocamera IR & Sovraccarico",
+        actionType: "THERMAL_ON",
+        question: "In un'ispezione termografica su una PCB alimentata, un condensatore ceramico o un regolatore molto più caldo del normale indica spesso:",
+        options: [
+          "Un funzionamento a basso consumo energetico",
+          "Una dispersione interna, un cortocircuito parziale o un eccessivo assorbimento di corrente sul ramo",
+          "Che la saldatura è priva di piombo"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 9,
+        title: "Le PCB nei sistemi: alimentatori, driver (Ponte H) e I/O",
+        objectives: "Comprendere l'interazione tra stadio di potenza (VRM/Trasformatore), generazione segnali PWM (Temporizzatore) e pilotaggio attuatori bidirezionali (Ponte H logico).",
+        labActivity: "Alimenta la scheda, regola lo slider del carico e osserva come il Temporizzatore genera il segnale PWM per il Ponte H che pilota la ventola/attuatore.",
+        actionLabel: "Simula Sistema Attivo (Alimentatore + PWM + Ponte H)",
+        actionType: "SYSTEM_RUN",
+        question: "Qual è lo scopo principale di un Ponte H logico integrato su una scheda di controllo?",
+        options: [
+          "Raddrizzare la tensione alternata di rete 230 V AC",
+          "Pilotare un carico DC (es. motore/attuatore) nei due versi di rotazione e regolarne la velocità tramite PWM",
+          "Memorizzare il firmware del BIOS"
+        ],
+        correctIdx: 1
+      },
+      {
+        num: 10,
+        title: "Collaudo, valutazione Repair vs. Replace e verifica finale",
+        objectives: "Eseguire il collaudo funzionale post-riparazione e valutare tecnicamente ed economicamente se riparare la PCB o sostituire l'intera scheda.",
+        labActivity: "Simula il Guasto 1 (Condensatore gonfio sotto carico), verifica il calo di tensione con il multimetro, poi ripristina 'Scheda Sana' e collauda i 3 rail.",
+        actionLabel: "Simula Caso Studio: Condensatore Gonfio Sotto Carico",
+        actionType: "LAB_CAP_BULGE",
+        question: "Quando, in ambito manutentivo, conviene scegliere la sostituzione dell'intera scheda (Replace) anziché la riparazione (Repair)?",
+        options: [
+          "Sempre, anche se è saltato un solo fusibile o un condensatore accessibile",
+          "Quando il PCB ha piste multistrato carbonizzate, componenti BGA proprietari irreperibili o il costo/rischio di fermo impianto supera il valore della scheda",
+          "Solo quando il multimetro ha la batteria scarica"
+        ],
+        correctIdx: 1
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATO GLOBALE DELL'APPLICAZIONE
+    // =========================================================================
+    const appState = {
+      powerOn: false,
+      load: 45, // 0 - 100%
+      dmmMode: "OFF", // OFF, VDC, OHM, DIODE
+      fault: "NONE", // NONE, CAP_BULGE, SHORT_3V3, COLD_SOLDER, ESD_DAMAGE
+      esdProtected: true,
+      emiOverlay: false,
+      thermalView: false,
+      explodedLayers: false,
+      functionalBlocks: false,
+      selectedComponentId: null,
+      activeLessonNum: 1,
+      quizAnswers: {}
+    };
+
+    // =========================================================================
+    // 3. SETUP SCENA THREE.JS (RENDERER, CAMERA, LUCI, CONTROLLI)
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 200);
+    camera.position.set(0, 15.5, 16.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minDistance = 6;
+    controls.maxDistance = 36;
+    controls.target.set(0, 0.5, 0);
+
+    // Illuminazione realistica da laboratorio
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.65);
+    scene.add(ambientLight);
+
+    const mainDirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    mainDirLight.position.set(10, 18, 12);
+    mainDirLight.castShadow = true;
+    mainDirLight.shadow.mapSize.width = 2048;
+    mainDirLight.shadow.mapSize.height = 2048;
+    mainDirLight.shadow.camera.near = 2;
+    mainDirLight.shadow.camera.far = 45;
+    const d = 14;
+    mainDirLight.shadow.camera.left = -d;
+    mainDirLight.shadow.camera.right = d;
+    mainDirLight.shadow.camera.top = d;
+    mainDirLight.shadow.camera.bottom = -d;
+    scene.add(mainDirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    rimLight.position.set(-12, 10, -10);
+    scene.add(rimLight);
+
+    // Piano di lavoro antistatico (ESD Mat)
+    const matGeo = new THREE.PlaneGeometry(46, 36);
+    const matMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      roughness: 0.85,
+      metalness: 0.05
+    });
+    const workMat = new THREE.Mesh(matGeo, matMat);
+    workMat.rotation.x = -Math.PI / 2;
+    workMat.position.y = -0.65;
+    workMat.receiveShadow = true;
+    scene.add(workMat);
+
+    // Griglia millimetrata sul tappetino
+    const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x162032);
+    gridHelper.position.y = -0.64;
+    scene.add(gridHelper);
+
+    // =========================================================================
+    // 4. COSTRUZIONE DETTAGLIATA DELLA PCB 3D (STRATI, WAFER, COMPONENTI)
+    // =========================================================================
+    const pcbRoot = new THREE.Group();
+    scene.add(pcbRoot);
+
+    const BOARD_W = 16.0;
+    const BOARD_D = 11.5;
+
+    // Gruppi per animazione "Vista Esplosa Strati"
+    const layerCoreGroup = new THREE.Group();
+    const layerCopperGroup = new THREE.Group();
+    const layerMaskGroup = new THREE.Group();
+    const layerComponentsGroup = new THREE.Group();
+    pcbRoot.add(layerCoreGroup, layerCopperGroup, layerMaskGroup, layerComponentsGroup);
+
+    // --- A. STRATO 1: SUBSTRATO FR-4 + PREPREG ---
+    const fr4Geo = new THREE.BoxGeometry(BOARD_W, 0.24, BOARD_D);
+    const fr4Mat = new THREE.MeshStandardMaterial({
+      color: 0x8b7e3a, // Fibra di vetro epossidica FR-4
+      roughness: 0.6,
+      metalness: 0.1
+    });
+    const fr4Mesh = new THREE.Mesh(fr4Geo, fr4Mat);
+    fr4Mesh.castShadow = true;
+    fr4Mesh.receiveShadow = true;
+    layerCoreGroup.add(fr4Mesh);
+
+    // --- B. STRATO 2: LAMINA E PISTE IN RAME (POWER vs SIGNAL) ---
+    const copperMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      roughness: 0.28,
+      metalness: 0.88
+    });
+
+    function addCopperTrace(x1, z1, x2, z2, width = 0.12) {
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const len = Math.sqrt(dx * dx + dz * dz);
+      const geo = new THREE.BoxGeometry(len, 0.03, width);
+      const mesh = new THREE.Mesh(geo, copperMat);
+      mesh.position.set((x1 + x2) / 2, 0.135, (z1 + z2) / 2);
+      mesh.rotation.y = -Math.atan2(dz, dx);
+      layerCopperGroup.add(mesh);
+      return mesh;
+    }
+
+    // Piste di potenza larghe (VRM +12V -> Regolatori -> Carichi)
+    addCopperTrace(-6.2, -3.5, -2.5, -3.5, 0.34);
+    addCopperTrace(-2.5, -3.5, -2.5, 0.2, 0.34);
+    addCopperTrace(-2.5, 0.2, 1.5, 0.2, 0.28);
+    addCopperTrace(1.5, 0.2, 5.2, 2.8, 0.26);
+    // Piste di segnale sottili (Timer -> Ponte H -> Logica)
+    addCopperTrace(-1.2, 3.2, 2.2, 3.2, 0.09);
+    addCopperTrace(2.2, 3.2, 4.8, 3.2, 0.09);
+    addCopperTrace(0.0, -1.0, 3.6, -1.8, 0.08);
+    addCopperTrace(-4.5, 1.8, -1.2, 3.2, 0.08);
+
+    // --- C. STRATO 3: SOLDER MASK VERDE + SERIGRAFIA BIANCA + VIAS ORO ---
+    const maskGeo = new THREE.BoxGeometry(BOARD_W + 0.02, 0.04, BOARD_D + 0.02);
+    const maskMat = new THREE.MeshStandardMaterial({
+      color: 0x065f46, // Classico verde solder mask
+      roughness: 0.35,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.94
+    });
+    const maskMesh = new THREE.Mesh(maskGeo, maskMat);
+    maskMesh.position.y = 0.16;
+    maskMesh.receiveShadow = true;
+    layerMaskGroup.add(maskMesh);
+
+    // Fori metallizzati (Vias) + Distanziali angolari in ottone
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 });
+    const viaPositions = [
+      [-6.8, -4.8], [6.8, -4.8], [-6.8, 4.8], [6.8, 4.8],
+      [-3.5, -1.5], [-1.0, -2.2], [2.4, -0.8], [4.1, 1.4], [-4.2, 2.9], [0.8, 4.1]
+    ];
+    viaPositions.forEach(([vx, vz], idx) => {
+      const isCorner = idx < 4;
+      const rOut = isCorner ? 0.28 : 0.12;
+      const viaRing = new THREE.Mesh(new THREE.CylinderGeometry(rOut, rOut, 0.28, 16), goldMat);
+      viaRing.position.set(vx, 0.04, vz);
+      layerMaskGroup.add(viaRing);
+
+      const viaHole = new THREE.Mesh(
+        new THREE.CylinderGeometry(rOut * 0.5, rOut * 0.5, 0.30, 12),
+        new THREE.MeshBasicMaterial({ color: 0x090d16 })
+      );
+      viaHole.position.set(vx, 0.04, vz);
+      layerMaskGroup.add(viaHole);
+    });
+
+    // --- D. CREAZIONE TEXTURE SERIGRAFIA / ETICHETTE 3D ---
+    function createLabelSprite(text, bgColor = "rgba(15,23,42,0.85)", textColor = "#f8fafc", scale = 1.6) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = 72;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.roundRect(6, 6, 308, 60, 14);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.5)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.font = "bold 26px JetBrains Mono, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 160, 38);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(scale, scale * 0.225, 1);
+      return sprite;
+    }
+
+    // --- E. REGISTRO OGGETTI INTERATTIVI (RAYCASTING) ---
+    const interactiveMeshes = [];
+    const componentGroups = {};
+    const componentMaterials = []; // Per modalità termocamera e blocchi funzionali
+
+    function registerComponent(compId, group, labelText, labelPos, testPointName = null) {
+      group.userData.compId = compId;
+      group.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.compId = compId;
+          child.castShadow = true;
+          child.receiveShadow = true;
+          interactiveMeshes.push(child);
+          if (child.material && child.material.color) {
+            componentMaterials.push({
+              mesh: child,
+              origColor: child.material.color.clone(),
+              origEmissive: child.material.emissive ? child.material.emissive.clone() : new THREE.Color(0x000000),
+              compId
+            });
+          }
+        }
+      });
+
+      const sprite = createLabelSprite(labelText);
+      sprite.position.set(labelPos.x, labelPos.y, labelPos.z);
+      group.add(sprite);
+
+      componentGroups[compId] = group;
+      layerComponentsGroup.add(group);
+    }
+
+    const silverPinMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 });
+    const blackICMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.15 });
+
+    // 1. CPU / CHIP PRINCIPALE CON WAFER DI SILICIO VISIBILE IN SEZIONE (Decorativo + didattico)
+    const cpuGroup = new THREE.Group();
+    const cpuSocket = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 3.2), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }));
+    cpuSocket.position.set(0.2, 0.28, -1.2);
+    cpuGroup.add(cpuSocket);
+
+    // Wafer / Die di silicio iridescente al centro
+    const waferDieMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.35,
+      metalness: 0.92,
+      roughness: 0.12
+    });
+    const waferDie = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.14, 1.65), waferDieMat);
+    waferDie.position.set(0.2, 0.45, -1.2);
+    cpuGroup.add(waferDie);
+
+    // Pin perimetrali CPU
+    for (let i = -1.3; i <= 1.3; i += 0.26) {
+      const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.18), goldMat);
+      p1.position.set(0.2 + i, 0.25, -1.2 + 1.65);
+      const p2 = p1.clone();
+      p2.position.z = -1.2 - 1.65;
+      cpuGroup.add(p1, p2);
+    }
+    const cpuSprite = createLabelSprite("CPU • DIE SILICIO", "rgba(2,132,199,0.88)", "#e0f2fe", 1.8);
+    cpuSprite.position.set(0.2, 1.25, -1.2);
+    cpuGroup.add(cpuSprite);
+    layerComponentsGroup.add(cpuGroup);
+
+    // 2. CONDENSATORI ELETTROLITICI (C1, C2 - con morph per stato gonfio!)
+    const capElecGroup = new THREE.Group();
+    const capTopCaps = []; // Riferimento alle calotte superiori per simulare il rigonfiamento
+    [[-4.8, -3.5], [-3.7, -3.5]].forEach(([cx, cz], idx) => {
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.46, 0.46, 1.25, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.3 })
+      );
+      body.position.set(cx, 0.82, cz);
+      capElecGroup.add(body);
+
+      // Banda bianca polarità negativa (-)
+      const stripe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.468, 0.468, 1.22, 16, 1, false, 0, 0.55),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+      );
+      stripe.position.set(cx, 0.82, cz);
+      capElecGroup.add(stripe);
+
+      // Calotta metallica superiore (si gonfia nel Guasto 1)
+      const topVent = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.43, 0.45, 0.08, 24),
+        silverPinMat
+      );
+      topVent.position.set(cx, 1.46, cz);
+      capElecGroup.add(topVent);
+      capTopCaps.push(topVent);
+    });
+    registerComponent("cap_electrolytic", capElecGroup, "C1-C2 Elettrolitici", { x: -4.25, y: 2.0, z: -3.5 });
+
+    // 3. TRASFORMATORE FLYBACK / PULSE (T1)
+    const trafoGroup = new THREE.Group();
+    const ferriteCore = new THREE.Mesh(
+      new THREE.BoxGeometry(1.75, 1.35, 1.55),
+      new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.65, metalness: 0.2 })
+    );
+    ferriteCore.position.set(-6.2, 0.86, -1.4);
+    trafoGroup.add(ferriteCore);
+
+    // Avvolgimento in rame visibile
+    const copperCoil = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.62, 1.15, 20),
+      copperMat
+    );
+    copperCoil.rotation.z = Math.PI / 2;
+    copperCoil.position.set(-6.2, 0.86, -1.4);
+    trafoGroup.add(copperCoil);
+
+    // Nastro isolante giallo Kapton
+    const kaptonBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.64, 0.64, 0.45, 20),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 })
+    );
+    kaptonBand.rotation.z = Math.PI / 2;
+    kaptonBand.position.set(-6.2, 0.86, -1.4);
+    trafoGroup.add(kaptonBand);
+    registerComponent("transformer", trafoGroup, "T1 Trasformatore", { x: -6.2, y: 1.95, z: -1.4 });
+
+    // 4. DIODI GENERICI & PROTEZIONE TVS (D1, D2)
+    const diodeGroup = new THREE.Group();
+    [[-6.3, 1.1], [-6.3, 1.8]].forEach(([dx, dz]) => {
+      const dBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.72, 16),
+        blackICMat
+      );
+      dBody.rotation.z = Math.PI / 2;
+      dBody.position.set(dx, 0.36, dz);
+      diodeGroup.add(dBody);
+
+      // Fascia Catodo (K)
+      const cathodeBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.186, 0.186, 0.14, 16),
+        silverPinMat
+      );
+      cathodeBand.rotation.z = Math.PI / 2;
+      cathodeBand.position.set(dx + 0.22, 0.36, dz);
+      diodeGroup.add(cathodeBand);
+
+      // Reofori
+      const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.25, 8), silverPinMat);
+      lead.rotation.z = Math.PI / 2;
+      lead.position.set(dx, 0.34, dz);
+      diodeGroup.add(lead);
+    });
+    registerComponent("diode_generic", diodeGroup, "D1-D2 Diodi/TVS", { x: -6.3, y: 1.05, z: 1.45 });
+
+    // 5. MOSFET DI POTENZA VRM (Q10, Q11)
+    const mosfetGroup = new THREE.Group();
+    [[-2.2, -3.6], [-1.0, -3.6]].forEach(([mx, mz]) => {
+      const mBody = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.28, 0.75), blackICMat);
+      mBody.position.set(mx, 0.32, mz);
+      mosfetGroup.add(mBody);
+
+      // Aletta metallica Drain (Tab)
+      const tab = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.35), silverPinMat);
+      tab.position.set(mx, 0.22, mz - 0.45);
+      mosfetGroup.add(tab);
+
+      // 3 pin Gate/Drain/Source
+      [-0.25, 0, 0.25].forEach((offset) => {
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.08, 0.3), silverPinMat);
+        pin.position.set(mx + offset, 0.22, mz + 0.45);
+        mosfetGroup.add(pin);
+      });
+    });
+    registerComponent("transistor_mosfet", mosfetGroup, "Q10 MOSFET VRM", { x: -1.6, y: 1.05, z: -3.6 });
+
+    // 6. REGOLATORI DI TENSIONE LDO / BUCK (U2, U3)
+    const regGroup = new THREE.Group();
+    [[2.8, -3.5], [4.3, -3.5]].forEach(([rx, rz]) => {
+      const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.34, 0.85), blackICMat);
+      rBody.position.set(rx, 0.35, rz);
+      regGroup.add(rBody);
+
+      const heatsink = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.16), silverPinMat);
+      heatsink.position.set(rx, 0.42, rz - 0.42);
+      regGroup.add(heatsink);
+    });
+    registerComponent("voltage_regulator", regGroup, "U2 Regolatori 5V/3.3V", { x: 3.55, y: 1.15, z: -3.5 });
+
+    // 7. CONDENSATORI CERAMICI MLCC (C10–C15 intorno a CPU/Regolatori)
+    const mlccGroup = new THREE.Group();
+    const mlccMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.35, metalness: 0.2 });
+    [[-1.8, -1.2], [-1.8, -0.5], [2.2, -1.2], [2.2, -0.5], [3.5, -2.2]].forEach(([cx, cz]) => {
+      const chip = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.2), mlccMat);
+      chip.position.set(cx, 0.25, cz);
+      mlccGroup.add(chip);
+
+      const capL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.17, 0.21), silverPinMat);
+      capL.position.set(cx - 0.16, 0.25, cz);
+      const capR = capL.clone();
+      capR.position.x = cx + 0.16;
+      mlccGroup.add(capL, capR);
+    });
+    registerComponent("cap_ceramic", mlccGroup, "C10 Cond. Ceramici", { x: -2.0, y: 0.85, z: -0.85 });
+
+    // 8. RESISTENZE THT & SMD (R1–R6)
+    const resGroup = new THREE.Group();
+    // Resistenza THT con bande colorate
+    const resBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.16, 0.75, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe7d3a3, roughness: 0.5 })
+    );
+    resBody.rotation.z = Math.PI / 2;
+    resBody.position.set(-3.6, 0.36, 1.3);
+    resGroup.add(resBody);
+
+    // Bande colore (Marrone-Nero-Rosso = 1kΩ)
+    const bandColors = [0x78350f, 0x090d16, 0xdc2626, 0xf59e0b];
+    bandColors.forEach((col, i) => {
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.166, 0.166, 0.06, 16),
+        new THREE.MeshStandardMaterial({ color: col })
+      );
+      band.rotation.z = Math.PI / 2;
+      band.position.set(-3.82 + i * 0.14, 0.36, 1.3);
+      resGroup.add(band);
+    });
+    const resLead = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.25, 8), silverPinMat);
+    resLead.rotation.z = Math.PI / 2;
+    resLead.position.set(-3.6, 0.34, 1.3);
+    resGroup.add(resLead);
+
+    // Resistenze SMD 0805 affiancate
+    [[-3.8, 1.85], [-3.3, 1.85]].forEach(([sx, sz]) => {
+      const smdR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.18), blackICMat);
+      smdR.position.set(sx, 0.22, sz);
+      resGroup.add(smdR);
+    });
+    registerComponent("resistor_tht_smd", resGroup, "R1-R4 Resistenze", { x: -3.6, y: 1.0, z: 1.5 });
+
+    // 9. TRANSISTOR BJT (Q1, Q2 in SOT-23 / TO-92)
+    const bjtGroup = new THREE.Group();
+    const to92 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.26, 0.26, 0.52, 16, 1, false, 0, Math.PI),
+      blackICMat
+    );
+    to92.position.set(-3.8, 0.52, 3.4);
+    bjtGroup.add(to92);
+    [-0.12, 0, 0.12].forEach((px) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 8), silverPinMat);
+      leg.position.set(-3.8 + px, 0.25, 3.4);
+      bjtGroup.add(leg);
+    });
+    registerComponent("transistor_bjt", bjtGroup, "Q1 Transistor BJT", { x: -3.8, y: 1.15, z: 3.4 });
+
+    // 10. TEMPORIZZATORE / CLOCK TIMER IC (U4 - SOIC-8)
+    const timerGroup = new THREE.Group();
+    const timerBody = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 0.85), blackICMat);
+    timerBody.position.set(-1.1, 0.32, 3.2);
+    timerGroup.add(timerBody);
+    for (let i = -0.4; i <= 0.4; i += 0.26) {
+      const pinA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.22), silverPinMat);
+      pinA.position.set(-1.1 + i, 0.22, 3.7);
+      const pinB = pinA.clone();
+      pinB.position.z = 2.7;
+      timerGroup.add(pinA, pinB);
+    }
+    registerComponent("timer_ic", timerGroup, "U4 Temporizzatore PWM", { x: -1.1, y: 1.0, z: 3.2 });
+
+    // 11. PONTE H LOGICO INTEGRATO (U5 - SOIC-16 Power + Connettore Ventola/Attuatore)
+    const hBridgeGroup = new THREE.Group();
+    const hbBody = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.32, 0.95), blackICMat);
+    hbBody.position.set(2.5, 0.34, 3.2);
+    hBridgeGroup.add(hbBody);
+    for (let i = -0.65; i <= 0.65; i += 0.22) {
+      const pinA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.24), silverPinMat);
+      pinA.position.set(2.5 + i, 0.22, 3.75);
+      const pinB = pinA.clone();
+      pinB.position.z = 2.65;
+      hBridgeGroup.add(pinA, pinB);
+    }
+    // Connettore attuatore / ventola collegato al Ponte H
+    const fanHeader = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.55, 0.65),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+    );
+    fanHeader.position.set(5.1, 0.44, 3.2);
+    hBridgeGroup.add(fanHeader);
+    registerComponent("h_bridge", hBridgeGroup, "U5 Ponte H Logico", { x: 2.8, y: 1.1, z: 3.2 });
+
+    // 12. DIODI LED DIAGNOSTICI (LED1 +12V, LED2 +5V, LED3 +3.3V)
+    const ledGroup = new THREE.Group();
+    const ledMeshes = [];
+    const ledConfigs = [
+      { x: 5.5, z: -2.0, colorOn: 0x22c55e },
+      { x: 5.5, z: -1.3, colorOn: 0xf59e0b },
+      { x: 5.5, z: -0.6, colorOn: 0x38bdf8 }
+    ];
+    ledConfigs.forEach((cfg) => {
+      const ledMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        emissive: 0x000000,
+        emissiveIntensity: 0,
+        roughness: 0.2
+      });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), ledMat);
+      bulb.position.set(cfg.x, 0.34, cfg.z);
+      ledGroup.add(bulb);
+      ledMeshes.push({ mesh: bulb, mat: ledMat, colorOn: cfg.colorOn });
+    });
+    registerComponent("diode_led", ledGroup, "LED1-3 Stato Rail", { x: 5.5, y: 1.0, z: -1.3 });
+
+    // 13. SALDATURE SMD / THT & JUMPER RIPRISTINO PISTA (J1)
+    const solderGroup = new THREE.Group();
+    // Connettore THT con menischi di stagno visibili
+    const headerBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 0.5), blackICMat);
+    headerBase.position.set(5.2, 0.4, 1.0);
+    solderGroup.add(headerBase);
+
+    for (let i = -0.45; i <= 0.45; i += 0.3) {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.75, 10), goldMat);
+      pin.position.set(5.2 + i, 0.55, 1.0);
+      solderGroup.add(pin);
+
+      // Menisco conico di saldatura
+      const fillet = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.16, 16), silverPinMat);
+      fillet.position.set(5.2 + i, 0.24, 1.0);
+      solderGroup.add(fillet);
+    }
+
+    // Filo Jumper rosso isolato per ripristino pista interrotta
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(4.5, 0.22, 1.5),
+      new THREE.Vector3(5.0, 0.36, 1.8),
+      new THREE.Vector3(5.8, 0.22, 1.5)
+    ]);
+    const jumperGeo = new THREE.TubeGeometry(curve, 20, 0.035, 8, false);
+    const jumperMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+    solderGroup.add(new THREE.Mesh(jumperGeo, jumperMat));
+
+    registerComponent("solder_joints", solderGroup, "Saldature SMD/THT", { x: 5.2, y: 1.15, z: 1.0 });
+
+    // --- F. TEST POINT INTERATTIVI (TP) ---
+    const testPointsData = {
+      TP_12V: { pos: [-5.4, 0.22, -2.5], color: 0xf43f5e, label: "TP_12V", compRef: "cap_electrolytic" },
+      TP_5V: { pos: [3.2, 0.22, -2.6], color: 0xf59e0b, label: "TP_5V", compRef: "voltage_regulator" },
+      TP_3V3: { pos: [1.5, 0.22, -0.3], color: 0x38bdf8, label: "TP_3V3", compRef: "cap_ceramic" },
+      TP_GND: { pos: [-0.2, 0.22, 1.6], color: 0x10b981, label: "TP_GND", compRef: "solder_joints" },
+      TP_PWM: { pos: [0.4, 0.22, 3.2], color: 0xa855f7, label: "TP_PWM", compRef: "timer_ic" }
+    };
+
+    Object.entries(testPointsData).forEach(([tpName, cfg]) => {
+      const tpGroup = new THREE.Group();
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.08, 20),
+        new THREE.MeshStandardMaterial({ color: cfg.color, metalness: 0.7, roughness: 0.25 })
+      );
+      pad.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+      pad.userData.testPoint = tpName;
+      pad.userData.compId = cfg.compRef;
+      interactiveMeshes.push(pad);
+      tpGroup.add(pad);
+
+      const tpLabel = createLabelSprite(cfg.label, "rgba(15,23,42,0.9)", "#fde047", 1.15);
+      tpLabel.position.set(cfg.pos[0], cfg.pos[1] + 0.42, cfg.pos[2]);
+      tpGroup.add(tpLabel);
+      layerComponentsGroup.add(tpGroup);
+    });
+
+    // --- G. PARTICELLE FLUSSO CORRENTE & OVERLAY CAMPI EMI ---
+    const currentPulses = [];
+    const pulsePaths = [
+      { start: new THREE.Vector3(-6.2, 0.21, -3.5), end: new THREE.Vector3(-2.5, 0.21, -3.5) },
+      { start: new THREE.Vector3(-2.5, 0.21, -3.5), end: new THREE.Vector3(-2.5, 0.21, 0.2) },
+      { start: new THREE.Vector3(-2.5, 0.21, 0.2), end: new THREE.Vector3(1.5, 0.21, 0.2) },
+      { start: new THREE.Vector3(-1.2, 0.21, 3.2), end: new THREE.Vector3(4.8, 0.21, 3.2) }
+    ];
+    const pulseGeo = new THREE.SphereGeometry(0.09, 10, 10);
+    const pulseMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    pulsePaths.forEach((path, idx) => {
+      for (let k = 0; k < 3; k++) {
+        const p = new THREE.Mesh(pulseGeo, pulseMat);
+        p.visible = false;
+        layerComponentsGroup.add(p);
+        currentPulses.push({ mesh: p, path, progress: (k / 3 + idx * 0.15) % 1 });
+      }
+    });
+
+    // Overlay Campi EMI (anelli elettromagnetici attorno a Trasformatore, VRM e Timer)
+    const emiGroup = new THREE.Group();
+    emiGroup.visible = false;
+    const emiSources = [
+      { x: -6.2, z: -1.4, maxR: 2.3, color: 0x818cf8 },
+      { x: -1.6, z: -3.6, maxR: 2.0, color: 0xc084fc },
+      { x: -1.1, z: 3.2, maxR: 1.6, color: 0x38bdf8 }
+    ];
+    const emiRings = [];
+    emiSources.forEach((src) => {
+      for (let r = 0; r < 3; r++) {
+        const ringGeo = new THREE.RingGeometry(0.3, 0.36, 32);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: src.color,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.55
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(src.x, 0.25, src.z);
+        emiGroup.add(ring);
+        emiRings.push({ mesh: ring, mat: ringMat, phase: r / 3, maxR: src.maxR });
+      }
+    });
+    pcbRoot.add(emiGroup);
+
+    // =========================================================================
+    // 5. POPOLAMENTO CHIP RAPIDI & AGGIORNAMENTO UI
+    // =========================================================================
+    const chipsContainer = document.getElementById("quick-component-chips");
+    Object.values(COMPONENTS_DB).forEach((comp) => {
+      const btn = document.createElement("button");
+      btn.className = "comp-chip px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-200 transition";
+      btn.textContent = comp.shortName;
+      btn.dataset.compId = comp.id;
+      btn.addEventListener("click", () => handleComponentInteraction(comp.id, null));
+      chipsContainer.appendChild(btn);
+    });
+
+    function renderComponentDetails(compId) {
+      const comp = COMPONENTS_DB[compId];
+      if (!comp) return;
+      appState.selectedComponentId = compId;
+
+      // Evidenzia chip attivo
+      document.querySelectorAll(".comp-chip").forEach((c) => {
+        if (c.dataset.compId === compId) {
+          c.classList.add("bg-emerald-600", "text-white", "border-emerald-400");
+          c.classList.remove("bg-slate-900", "text-slate-200", "border-slate-700");
+        } else {
+          c.classList.remove("bg-emerald-600", "text-white", "border-emerald-400");
+          c.classList.add("bg-slate-900", "text-slate-200", "border-slate-700");
+        }
+      });
+
+      document.getElementById("comp-badge").textContent = comp.badge;
+      document.getElementById("comp-title").textContent = comp.title;
+      document.getElementById("comp-subtitle").textContent = comp.packageInfo;
+
+      document.getElementById("inspector-body").innerHTML = `
+        <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-3">
+          <h3 class="font-bold text-sky-400 uppercase text-[11px] tracking-wider mb-1">1. Caratteristiche Costruttive</h3>
+          <p class="text-slate-300">${comp.construction}</p>
+        </div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-3">
+          <h3 class="font-bold text-emerald-400 uppercase text-[11px] tracking-wider mb-1">2. Principio di Funzionamento</h3>
+          <p class="text-slate-300">${comp.functioning}</p>
+        </div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-3">
+          <h3 class="font-bold text-amber-400 uppercase text-[11px] tracking-wider mb-1">3. Perché viene usato sulla Scheda Madre</h3>
+          <p class="text-slate-300">${comp.whyUsed}</p>
+        </div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-3">
+          <h3 class="font-bold text-purple-400 uppercase text-[11px] tracking-wider mb-1">4. Parametri Critici Datasheet (Ricambio)</h3>
+          <p class="text-slate-300">${comp.datasheetParams}</p>
+        </div>
+        <div class="bg-rose-950/35 border border-rose-900/60 rounded-lg p-3">
+          <h3 class="font-bold text-rose-400 uppercase text-[11px] tracking-wider mb-1">5. Guasti Tipici & Diagnostica</h3>
+          <p class="text-slate-200">${comp.maintenanceFaults}</p>
+        </div>
+      `;
+    }
+
+    // Audio Beep con Tone.js per continuità multimetro
+    let beepSynth = null;
+    function triggerContinuityBeep() {
+      try {
+        if (!beepSynth && window.Tone) {
+          beepSynth = new Tone.Synth({
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.005, decay: 0.12, sustain: 0.1, release: 0.05 }
+          }).toDestination();
+        }
+        if (beepSynth) {
+          if (Tone.context.state !== "running") Tone.start();
+          beepSynth.triggerAttackRelease("C6", "0.14");
+        }
+      } catch (e) {
+        // Fallback silenzioso se audio bloccato dal browser
+      }
+    }
+
+    function measureWithDMM(compId, testPointName = null) {
+      const comp = COMPONENTS_DB[compId];
+      if (!comp) return;
+
+      const targetLabel = testPointName ? testPointName : comp.shortName;
+      document.getElementById("dmm-probe-target").textContent = `PUNTALE: ${targetLabel}`;
+      const displayEl = document.getElementById("dmm-display");
+      const subtextEl = document.getElementById("dmm-subtext");
+      const beepBadge = document.getElementById("dmm-beep-indicator");
+      beepBadge.classList.add("hidden");
+
+      if (appState.dmmMode === "VDC") {
+        let v = comp.dmm.vdc(appState);
+        if (testPointName === "TP_GND") v = 0.00;
+        if (testPointName === "TP_12V") v = appState.powerOn ? (appState.fault === "CAP_BULGE" ? Math.max(7.2, 11.7 - (appState.load / 100) * 4.2) : 12.01) : 0.00;
+        if (testPointName === "TP_5V") v = appState.powerOn ? (appState.fault === "SHORT_3V3" ? 4.85 : 5.01) : 0.00;
+        if (testPointName === "TP_3V3") v = appState.powerOn ? (appState.fault === "SHORT_3V3" ? 0.00 : (appState.fault === "CAP_BULGE" && appState.load > 65 ? 2.68 : 3.30)) : 0.00;
+
+        displayEl.textContent = `${v.toFixed(2)} V DC`;
+        subtextEl.textContent = appState.powerOn
+          ? comp.dmm.note
+          : "Scheda spenta (0V): accendi l'alimentatore da banco per misurare tensioni DC.";
+      } else if (appState.dmmMode === "OHM") {
+        if (appState.powerOn) {
+          displayEl.textContent = "ERR • LIVE";
+          subtextEl.textContent = "ATTENZIONE: Disalimenta la scheda prima di misurare resistenze o continuità!";
+          return;
+        }
+        const ohm = testPointName === "TP_GND" ? 0.0 : comp.dmm.ohm(appState);
+        if (ohm > 100000) {
+          displayEl.textContent = "OL (Aperto)";
+          subtextEl.textContent = "Circuito aperto: nessuna continuità rilevata.";
+        } else if (ohm >= 1000) {
+          displayEl.textContent = `${(ohm / 1000).toFixed(2)} kΩ`;
+          subtextEl.textContent = comp.dmm.note;
+        } else {
+          displayEl.textContent = `${ohm.toFixed(1)} Ω`;
+          subtextEl.textContent = comp.dmm.note;
+          if (ohm < 30) {
+            beepBadge.classList.remove("hidden");
+            triggerContinuityBeep();
+          }
+        }
+      } else if (appState.dmmMode === "DIODE") {
+        if (appState.powerOn) {
+          displayEl.textContent = "ERR • LIVE";
+          subtextEl.textContent = "Disalimenta la scheda prima di eseguire la Prova Diodi!";
+          return;
+        }
+        const drop = testPointName === "TP_GND" ? 0.00 : comp.dmm.diode(appState);
+        displayEl.textContent = `${drop.toFixed(2)} V`;
+        subtextEl.textContent = drop <= 0.03
+          ? "ATTENZIONE: Caduta ~0.00V -> Cortocircuito franco verso massa (GND)!"
+          : comp.dmm.note;
+        if (drop <= 0.03) {
+          beepBadge.classList.remove("hidden");
+          triggerContinuityBeep();
+        }
+      }
+    }
+
+    function handleComponentInteraction(compId, testPointName = null) {
+      // Controllo rischio ESD su componenti CMOS/MOSFET
+      const esdSensitive = ["transistor_mosfet", "timer_ic", "h_bridge", "voltage_regulator"].includes(compId);
+      if (!appState.esdProtected && esdSensitive) {
+        document.getElementById("esd-alert-banner").classList.remove("hidden");
+      }
+
+      renderComponentDetails(compId);
+
+      if (appState.dmmMode !== "OFF") {
+        measureWithDMM(compId, testPointName);
+      }
+    }
+
+    // =========================================================================
+    // 6. AGGIORNAMENTO STATO ELETTRICO, GUASTI E OVERLAY VISIVI
+    // =========================================================================
+    function updateSimulationState() {
+      const badge = document.getElementById("psu-status-badge");
+      const btn = document.getElementById("btn-power-toggle");
+      const btnLabel = document.getElementById("power-btn-label");
+      const loadLabel = document.getElementById("load-label");
+
+      // Testo carico
+      if (appState.load < 15) loadLabel.textContent = `A Vuoto (${appState.load}%)`;
+      else if (appState.load <= 75) loadLabel.textContent = `Normale (${appState.load}%)`;
+      else loadLabel.textContent = `Sovraccarico (${appState.load}%)`;
+
+      // Calcolo tensioni dei 3 rail principali
+      let v12 = 0, v5 = 0, v33 = 0;
+      if (appState.powerOn) {
+        v12 = 12.02 - (appState.load / 100) * 0.14;
+        v5 = 5.01 - (appState.load / 100) * 0.05;
+        v33 = 3.30 - (appState.load / 100) * 0.03;
+
+        if (appState.fault === "CAP_BULGE") {
+          v12 = Math.max(6.8, 11.65 - (appState.load / 100) * 4.6);
+          if (appState.load > 60) {
+            v5 = 4.10;
+            v33 = 2.65;
+          }
+        } else if (appState.fault === "SHORT_3V3") {
+          v12 = 11.40;
+          v5 = 4.82;
+          v33 = 0.00;
+        } else if (appState.fault === "ESD_DAMAGE") {
+          v33 = 0.15;
+        }
+      }
+
+      document.getElementById("rail-12v-val").textContent = `${v12.toFixed(2)} V`;
+      document.getElementById("rail-5v-val").textContent = `${v5.toFixed(2)} V`;
+      document.getElementById("rail-3v3-val").textContent = `${v33.toFixed(2)} V`;
+
+      if (appState.powerOn) {
+        const isFaultDrop = (appState.fault === "SHORT_3V3") || (appState.fault === "CAP_BULGE" && appState.load > 60);
+        badge.textContent = isFaultDrop ? "PROTEZIONE / CALO" : "ALIMENTATO (ON)";
+        badge.className = isFaultDrop
+          ? "text-[11px] font-mono-tech px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40"
+          : "text-[11px] font-mono-tech px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+        btn.className = "flex-1 py-2 px-3 rounded-lg font-bold text-xs uppercase tracking-wide transition flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white shadow";
+        btnLabel.textContent = "Spegni Scheda (OFF)";
+      } else {
+        badge.textContent = "SPENTO (0V)";
+        badge.className = "text-[11px] font-mono-tech px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700";
+        btn.className = "flex-1 py-2 px-3 rounded-lg font-bold text-xs uppercase tracking-wide transition flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white shadow";
+        btnLabel.textContent = "Alimenta Scheda (ON)";
+      }
+
+      // Stato LED 3D
+      const railVoltages = [v12 > 9, v5 > 4.2, v33 > 2.9];
+      ledMeshes.forEach((led, i) => {
+        if (appState.powerOn && railVoltages[i]) {
+          led.mat.color.setHex(led.colorOn);
+          led.mat.emissive.setHex(led.colorOn);
+          led.mat.emissiveIntensity = 1.4;
+        } else {
+          led.mat.color.setHex(0x334155);
+          led.mat.emissive.setHex(0x000000);
+          led.mat.emissiveIntensity = 0;
+        }
+      });
+
+      // Rigonfiamento visivo condensatore nel Guasto 1
+      capTopCaps.forEach((cap, i) => {
+        if (appState.fault === "CAP_BULGE" && i === 0) {
+          cap.scale.set(1.04, 2.8, 1.04);
+          cap.position.y = 1.54;
+        } else {
+          cap.scale.set(1, 1, 1);
+          cap.position.y = 1.46;
+        }
+      });
+
+      // Particelle flusso corrente
+      currentPulses.forEach((p) => {
+        p.mesh.visible = appState.powerOn;
+      });
+
+      // Overlay EMI
+      emiGroup.visible = appState.emiOverlay;
+
+      // Colorazione Materiali (Termocamera IR vs Blocchi Funzionali vs Normale)
+      const blockPalette = {
+        PROTEZIONE: 0xf43f5e,    // Rosso
+        ALIMENTAZIONE: 0xf59e0b, // Ambra
+        LOGICA: 0x38bdf8,        // Azzurro
+        DRIVER: 0xa855f7         // Viola
+      };
+
+      componentMaterials.forEach((entry) => {
+        const comp = COMPONENTS_DB[entry.compId];
+        if (!comp) return;
+
+        if (appState.thermalView) {
+          // Calcolo temperatura simulata
+          let temp = comp.baseTempC;
+          if (appState.powerOn) {
+            temp += (appState.load / 100) * 24;
+            if (appState.fault === "CAP_BULGE" && entry.compId === "cap_electrolytic") temp = 88;
+            if (appState.fault === "SHORT_3V3" && (entry.compId === "cap_ceramic" || entry.compId === "voltage_regulator")) temp = 96;
+            if (appState.fault === "ESD_DAMAGE" && entry.compId === "transistor_mosfet") temp = 94;
+          }
+          // Mappa colore termica (Blu freddo -> Verde -> Giallo -> Rosso Hot Spot)
+          let heatColor = 0x1d4ed8;
+          if (temp > 75) heatColor = 0xef4444;
+          else if (temp > 55) heatColor = 0xf97316;
+          else if (temp > 42) heatColor = 0xfacc15;
+          else heatColor = 0x0ea5e9;
+
+          entry.mesh.material.color.setHex(heatColor);
+          if (entry.mesh.material.emissive) {
+            entry.mesh.material.emissive.setHex(temp > 75 ? 0xdc2626 : 0x000000);
+            entry.mesh.material.emissiveIntensity = temp > 75 ? 0.65 : 0;
+          }
+        } else if (appState.functionalBlocks) {
+          const bCol = blockPalette[comp.functionalBlock] || 0x94a3b8;
+          entry.mesh.material.color.setHex(bCol);
+          if (entry.mesh.material.emissive) {
+            entry.mesh.material.emissive.setHex(bCol);
+            entry.mesh.material.emissiveIntensity = 0.25;
+          }
+        } else {
+          entry.mesh.material.color.copy(entry.origColor);
+          if (entry.mesh.material.emissive) {
+            entry.mesh.material.emissive.copy(entry.origEmissive);
+            entry.mesh.material.emissiveIntensity = entry.compId === appState.selectedComponentId ? 0.35 : 0;
+            if (entry.compId === appState.selectedComponentId) {
+              entry.mesh.material.emissive.setHex(0x10b981);
+            }
+          }
+        }
+      });
+
+      // Aggiorna misura se un componente è già selezionato
+      if (appState.selectedComponentId && appState.dmmMode !== "OFF") {
+        measureWithDMM(appState.selectedComponentId);
+      }
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS UI & CONTROLLI
+    // =========================================================================
+    document.getElementById("btn-power-toggle").addEventListener("click", () => {
+      appState.powerOn = !appState.powerOn;
+      updateSimulationState();
+    });
+
+    document.getElementById("slider-load").addEventListener("input", (e) => {
+      appState.load = parseInt(e.target.value, 10);
+      updateSimulationState();
+    });
+
+    document.querySelectorAll(".dmm-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        appState.dmmMode = btn.dataset.dmm;
+        document.querySelectorAll(".dmm-btn").forEach((b) => {
+          b.className = "dmm-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700";
+        });
+        btn.className = "dmm-btn py-1.5 rounded-lg bg-amber-600 text-white border border-amber-400 shadow";
+
+        document.getElementById("dmm-mode-text").textContent = `SELETTORE: ${appState.dmmMode}`;
+        const pill = document.getElementById("active-mode-pill");
+        if (appState.dmmMode === "OFF") {
+          document.getElementById("dmm-display").textContent = "----";
+          document.getElementById("dmm-subtext").textContent = "Multimetro spento.";
+          document.getElementById("dmm-beep-indicator").classList.add("hidden");
+          pill.textContent = "MODALITÀ: ISPEZIONE COMPONENTI";
+        } else {
+          pill.textContent = `MULTIMETRO ATTIVO: ${appState.dmmMode}`;
+          if (appState.selectedComponentId) {
+            measureWithDMM(appState.selectedComponentId);
+          }
+        }
+      });
+    });
+
+    const faultDescriptions = {
+      NONE: "Tutti gli stadi (protezione, VRM, logica, driver) operano entro le tolleranze.",
+      CAP_BULGE: "Guasto 1 attivo: C1 elettrolitico ha ESR elevato e sommità gonfia. A vuoto regge, ma aumentando il carico la tensione crolla!",
+      SHORT_3V3: "Guasto 2 attivo: un condensatore ceramico MLCC sul rail +3.3V è in corto verso GND. Usa il Multimetro (Diodi/Ω) a scheda spenta.",
+      COLD_SOLDER: "Guasto 3 attivo: saldatura fredda/incrinata sull'uscita del Ponte H (U5). Resistenza anomala (~48.5 Ω) e carico non alimentato.",
+      ESD_DAMAGE: "Guasto 4 attivo: scarica elettrostatica ha perforato l'ossido di gate del MOSFET Q10 (corto Drain-Source)."
+    };
+
+    document.getElementById("select-fault").addEventListener("change", (e) => {
+      appState.fault = e.target.value;
+      document.getElementById("fault-hint").textContent = faultDescriptions[appState.fault];
+      updateSimulationState();
+    });
+
+    document.getElementById("toggle-esd").addEventListener("change", (e) => {
+      appState.esdProtected = e.target.checked;
+      if (appState.esdProtected) {
+        document.getElementById("esd-alert-banner").classList.add("hidden");
+      }
+    });
+
+    document.getElementById("btn-close-esd").addEventListener("click", () => {
+      document.getElementById("esd-alert-banner").classList.add("hidden");
+    });
+
+    document.getElementById("toggle-emi").addEventListener("change", (e) => {
+      appState.emiOverlay = e.target.checked;
+      updateSimulationState();
+    });
+
+    document.getElementById("toggle-thermal").addEventListener("change", (e) => {
+      appState.thermalView = e.target.checked;
+      if (appState.thermalView) appState.functionalBlocks = false;
+      updateSimulationState();
+    });
+
+    document.getElementById("btn-explode-layers").addEventListener("click", (e) => {
+      appState.explodedLayers = !appState.explodedLayers;
+      e.target.classList.toggle("bg-amber-600", appState.explodedLayers);
+      e.target.classList.toggle("text-white", appState.explodedLayers);
+    });
+
+    document.getElementById("btn-functional-blocks").addEventListener("click", (e) => {
+      appState.functionalBlocks = !appState.functionalBlocks;
+      if (appState.functionalBlocks) {
+        appState.thermalView = false;
+        document.getElementById("toggle-thermal").checked = false;
+      }
+      e.target.classList.toggle("bg-cyan-600", appState.functionalBlocks);
+      e.target.classList.toggle("text-white", appState.functionalBlocks);
+      updateSimulationState();
+    });
+
+    document.getElementById("btn-reset-camera").addEventListener("click", () => {
+      camera.position.set(0, 15.5, 16.5);
+      controls.target.set(0, 0.5, 0);
+      controls.update();
+    });
+
+    // Modals: Materiali & 10 Lezioni
+    const modalLessons = document.getElementById("modal-lessons");
+    const modalMaterials = document.getElementById("modal-materials");
+
+    document.getElementById("btn-toggle-lessons").addEventListener("click", () => {
+      renderLessonsModal();
+      modalLessons.classList.remove("hidden");
+    });
+    document.getElementById("btn-close-lessons").addEventListener("click", () => modalLessons.classList.add("hidden"));
+
+    document.getElementById("btn-toggle-materials").addEventListener("click", () => modalMaterials.classList.remove("hidden"));
+    document.getElementById("btn-close-materials").addEventListener("click", () => modalMaterials.classList.add("hidden"));
+    document.getElementById("btn-materials-to-3d").addEventListener("click", () => {
+      modalMaterials.classList.add("hidden");
+      appState.explodedLayers = true;
+      document.getElementById("btn-explode-layers").classList.add("bg-amber-600", "text-white");
+      camera.position.set(0, 10.5, 15.5);
+      controls.update();
+    });
+
+    // =========================================================================
+    // 8. RENDERING DEL PERCORSO 10 LEZIONI & VERIFICA INTERATTIVA
+    // =========================================================================
+    function executeLesson3DAction(actionType) {
+      modalLessons.classList.add("hidden");
+      if (actionType === "EXPLODE_ON") {
+        appState.explodedLayers = true;
+        document.getElementById("btn-explode-layers").classList.add("bg-amber-600", "text-white");
+        camera.position.set(0, 10.5, 15.5);
+      } else if (actionType === "SELECT_CAP") {
+        appState.explodedLayers = false;
+        handleComponentInteraction("cap_electrolytic");
+      } else if (actionType === "EMI_ON") {
+        appState.emiOverlay = true;
+        document.getElementById("toggle-emi").checked = true;
+      } else if (actionType === "SELECT_SOLDER") {
+        handleComponentInteraction("solder_joints");
+      } else if (actionType === "ESD_TEST") {
+        appState.esdProtected = false;
+        document.getElementById("toggle-esd").checked = false;
+        handleComponentInteraction("transistor_mosfet");
+      } else if (actionType === "BLOCKS_ON") {
+        appState.functionalBlocks = true;
+        appState.thermalView = false;
+        document.getElementById("toggle-thermal").checked = false;
+      } else if (actionType === "LAB_SHORT_3V3") {
+        appState.powerOn = false;
+        appState.fault = "SHORT_3V3";
+        document.getElementById("select-fault").value = "SHORT_3V3";
+        document.querySelector('[data-dmm="DIODE"]').click();
+        handleComponentInteraction("cap_ceramic", "TP_3V3");
+      } else if (actionType === "THERMAL_ON") {
+        appState.powerOn = true;
+        appState.load = 90;
+        document.getElementById("slider-load").value = 90;
+        appState.thermalView = true;
+        document.getElementById("toggle-thermal").checked = true;
+      } else if (actionType === "SYSTEM_RUN") {
+        appState.fault = "NONE";
+        document.getElementById("select-fault").value = "NONE";
+        appState.powerOn = true;
+        handleComponentInteraction("h_bridge");
+      } else if (actionType === "LAB_CAP_BULGE") {
+        appState.fault = "CAP_BULGE";
+        document.getElementById("select-fault").value = "CAP_BULGE";
+        appState.powerOn = true;
+        appState.load = 85;
+        document.getElementById("slider-load").value = 85;
+        document.querySelector('[data-dmm="VDC"]').click();
+        handleComponentInteraction("cap_electrolytic", "TP_12V");
+      }
+      controls.update();
+      updateSimulationState();
+    }
+
+    function renderLessonsModal() {
+      const nav = document.getElementById("lessons-nav");
+      const detail = document.getElementById("lesson-detail-panel");
+      nav.innerHTML = "";
+
+      LESSONS_DATA.forEach((les) => {
+        const isCurrent = les.num === appState.activeLessonNum;
+        const answered = appState.quizAnswers[les.num] !== undefined;
+        const isCorrect = answered && appState.quizAnswers[les.num] === les.correctIdx;
+
+        const btn = document.createElement("button");
+        btn.className = `w-full text-left px-3 py-2 rounded-xl border text-xs transition flex items-center justify-between gap-2 ${
+          isCurrent
+            ? "bg-sky-600/20 border-sky-500 text-white font-semibold"
+            : "bg-slate-950/70 hover:bg-slate-800 border-slate-800 text-slate-300"
+        }`;
+        btn.innerHTML = `
+          <span class="truncate"><strong class="text-sky-400 font-mono-tech">Lez. ${les.num}:</strong> ${les.title}</span>
+          ${answered ? `<span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded ${isCorrect ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}">${isCorrect ? "OK" : "Rivedi"}</span>` : ""}
+        `;
+        btn.addEventListener("click", () => {
+          appState.activeLessonNum = les.num;
+          renderLessonsModal();
+        });
+        nav.appendChild(btn);
+      });
+
+      const currentLes = LESSONS_DATA.find((l) => l.num === appState.activeLessonNum);
+      const userAnswer = appState.quizAnswers[currentLes.num];
+      const scoreCount = Object.entries(appState.quizAnswers).filter(([num, ans]) => {
+        const item = LESSONS_DATA.find((l) => l.num === Number(num));
+        return item && item.correctIdx === ans;
+      }).length;
+
+      detail.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <span class="text-[11px] font-mono-tech uppercase text-sky-400 font-bold">Unità Didattica ${currentLes.num} di 10</span>
+              <h3 class="text-base font-bold text-white mt-0.5">${currentLes.title}</h3>
+            </div>
+            <div class="text-xs font-mono-tech bg-slate-900 px-3 py-1 rounded-lg border border-slate-700 text-emerald-300">
+              Punteggio Verifica: ${scoreCount}/10
+            </div>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3 text-xs">
+            <div class="font-bold text-emerald-400 mb-1">Obiettivi di apprendimento (MAT):</div>
+            <p class="text-slate-300 leading-relaxed">${currentLes.objectives}</p>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3 text-xs">
+            <div class="font-bold text-amber-400 mb-1">Attività pratica sul banco 3D:</div>
+            <p class="text-slate-300 leading-relaxed mb-2.5">${currentLes.labActivity}</p>
+            <button id="btn-run-lesson-3d" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow">
+              ▶ ${currentLes.actionLabel}
+            </button>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3 text-xs">
+            <div class="font-bold text-sky-400 mb-2">Domanda di verifica della lezione:</div>
+            <p class="text-white font-medium mb-2.5">${currentLes.question}</p>
+            <div class="space-y-1.5" id="quiz-options-box"></div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-run-lesson-3d").addEventListener("click", () => {
+        executeLesson3DAction(currentLes.actionType);
+      });
+
+      const optsBox = document.getElementById("quiz-options-box");
+      currentLes.options.forEach((optText, idx) => {
+        const optBtn = document.createElement("button");
+        let style = "bg-slate-950 hover:bg-slate-800 border-slate-700 text-slate-200";
+        if (userAnswer !== undefined) {
+          if (idx === currentLes.correctIdx) {
+            style = "bg-emerald-950/80 border-emerald-500 text-emerald-200 font-semibold";
+          } else if (idx === userAnswer) {
+            style = "bg-rose-950/80 border-rose-500 text-rose-200";
+          }
+        }
+        optBtn.className = `w-full text-left p-2.5 rounded-lg border text-xs transition ${style}`;
+        optBtn.textContent = `${String.fromCharCode(65 + idx)}. ${optText}`;
+        optBtn.addEventListener("click", () => {
+          appState.quizAnswers[currentLes.num] = idx;
+          renderLessonsModal();
+        });
+        optsBox.appendChild(optBtn);
+      });
+    }
+
+    // =========================================================================
+    // 9. RAYCASTING (CLICK / TAP SUL MODELLO 3D)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // Ignora se l'utente stava ruotando la camera
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+      if (intersects.length > 0) {
+        const hit = intersects[0].object;
+        const compId = hit.userData.compId;
+        const tpName = hit.userData.testPoint || null;
+        if (compId) {
+          handleComponentInteraction(compId, tpName);
+          updateSimulationState();
+        }
+      }
+    });
+
+    // =========================================================================
+    // 10. ANIMATION LOOP & RESPONSIVE RESIZE
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      const elapsed = clock.getElapsedTime();
+
+      // Animazione morbida "Vista Esplosa Strati PCB"
+      const targetCoreY = appState.explodedLayers ? -0.45 : 0;
+      const targetCopperY = appState.explodedLayers ? 0.55 : 0;
+      const targetMaskY = appState.explodedLayers ? 1.45 : 0;
+      const targetCompY = appState.explodedLayers ? 2.45 : 0;
+
+      layerCoreGroup.position.y += (targetCoreY - layerCoreGroup.position.y) * 0.1;
+      layerCopperGroup.position.y += (targetCopperY - layerCopperGroup.position.y) * 0.1;
+      layerMaskGroup.position.y += (targetMaskY - layerMaskGroup.position.y) * 0.1;
+      layerComponentsGroup.position.y += (targetCompY - layerComponentsGroup.position.y) * 0.1;
+
+      // Animazione impulsi corrente lungo le piste in rame
+      if (appState.powerOn && appState.fault !== "SHORT_3V3") {
+        const speed = 0.28 + (appState.load / 100) * 0.75;
+        currentPulses.forEach((p) => {
+          p.progress = (p.progress + dt * speed) % 1;
+          p.mesh.position.lerpVectors(p.path.start, p.path.end, p.progress);
+        });
+      }
+
+      // Animazione onde EMI attorno agli stadi switching
+      if (appState.emiOverlay) {
+        emiRings.forEach((r) => {
+          const cycle = (elapsed * 0.65 + r.phase) % 1;
+          const s = 0.5 + cycle * r.maxR * 2.2;
+          r.mesh.scale.set(s, s, 1);
+          r.mat.opacity = (1 - cycle) * 0.65;
+        });
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function handleResize() {
+      if (!container) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    window.addEventListener("resize", handleResize);
+
+    window.onload = function () {
+      handleResize();
+      updateSimulationState();
+      animate();
+    };
+  </script>
+</body>
+</html>
